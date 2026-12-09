@@ -1368,6 +1368,9 @@ export class GameEngine {
         const x = c * TILE_SIZE;
         const y = r * TILE_SIZE;
         const grassVariant = (c + r) % 2 === 0 ? 'tile_grass' : 'tile_grass_alt';
+        const leftWater = rowStr[c - 1] === 'W';
+        const rightWater = rowStr[c + 1] === 'W';
+        const isBridgeDeck = (char === 'C' || char === 'D') && (leftWater || rightWater);
 
         if (char === 'T' || char === 'H' || char === 'S' || char === 'G') {
           spriteManager.draw(this.ctx, grassVariant, x, y);
@@ -1378,9 +1381,6 @@ export class GameEngine {
         }
 
         if (def && def.sprite) {
-          const leftWater = rowStr[c - 1] === 'W';
-          const rightWater = rowStr[c + 1] === 'W';
-          const isBridgeDeck = (char === 'C' || char === 'D') && (leftWater || rightWater);
           const baseSprite = char === 'W'
             ? `tile_water_${Math.floor(Date.now() / 350) % 3}`
             : isBridgeDeck ? 'tile_bridge'
@@ -1437,7 +1437,48 @@ export class GameEngine {
           }
         }
 
+        this.renderTerrainAccents(char, x, y, c, r, terrainTheme === 'woodland', isBridgeDeck);
       }
+    }
+  }
+
+  private renderTerrainAccents(
+    tile: string,
+    x: number,
+    y: number,
+    column: number,
+    row: number,
+    isWoodland: boolean,
+    isBridgeDeck: boolean
+  ) {
+    const seed = (Math.imul(column + 17, 374761393) ^ Math.imul(row + 31, 668265263)) >>> 0;
+    const localX = 3 + ((seed >>> 5) % 9);
+    const localY = 3 + ((seed >>> 11) % 9);
+
+    if (tile === '.' && seed % 7 === 0) {
+      const light = isWoodland ? '#b5c77a' : '#a9c85d';
+      this.ctx.fillStyle = light;
+      this.ctx.fillRect(x + localX, y + localY, 0.5, 1.5);
+      this.ctx.fillRect(x + localX + 0.5, y + localY + 0.5, 0.5, 1);
+      this.ctx.fillRect(x + localX - 0.5, y + localY + 0.75, 0.5, 1);
+      this.ctx.fillStyle = '#315f26';
+      this.ctx.fillRect(x + localX, y + localY + 1.5, 0.5, 0.5);
+      return;
+    }
+
+    if (tile === 'D' && !isBridgeDeck && seed % 5 === 0) {
+      this.ctx.fillStyle = '#e0b775';
+      this.ctx.fillRect(x + localX, y + localY, 1, 0.5);
+      this.ctx.fillStyle = '#77502a';
+      this.ctx.fillRect(x + localX + 1, y + localY + 0.5, 0.5, 0.5);
+      return;
+    }
+
+    if (tile === 'C' && !isBridgeDeck && seed % 6 === 0) {
+      this.ctx.fillStyle = '#d1c5a5';
+      this.ctx.fillRect(x + localX, y + localY, 0.5, 0.5);
+      this.ctx.fillStyle = '#495667';
+      this.ctx.fillRect(x + localX + 0.5, y + localY + 0.5, 0.5, 1);
     }
   }
 

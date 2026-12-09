@@ -168,75 +168,75 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
             {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           </button>
         </div>
-        <div className="touch-controls" aria-label="Touch game controls">
-          <div className="touch-dpad" aria-label="Movement">
-            {([
-              ['ArrowUp', '▲', 'Move up'],
-              ['ArrowLeft', '◀', 'Move left'],
-              ['ArrowDown', '▼', 'Move down'],
-              ['ArrowRight', '▶', 'Move right']
-            ] as const).map(([key, label, description]) => (
-              <button
-                key={key}
-                type="button"
-                aria-label={description}
-                onPointerDown={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (isOverlayOpenRef.current) return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  engineRef.current?.handleKeyDown(key);
-                }}
-                onPointerUp={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  engineRef.current?.handleKeyUp(key);
-                }}
-                onPointerCancel={() => engineRef.current?.handleKeyUp(key)}
-                onLostPointerCapture={() => engineRef.current?.handleKeyUp(key)}
-                onClick={event => event.stopPropagation()}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="touch-actions" aria-label="Actions">
-            {([
-              [' ', 'Attack', 'Attack'],
-              ['e', 'Talk', 'Interact'],
-              ['x', 'Guard', 'Shield'],
-              ['Shift', 'Dash', 'Dash']
-            ] as const).map(([key, label, description]) => (
-              <button
-                key={label}
-                type="button"
-                aria-label={description}
-                onPointerDown={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (isOverlayOpenRef.current) return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  if (key === 'Shift') engineRef.current?.handleActionPress('dash');
-                  else engineRef.current?.handleKeyDown(key);
-                }}
-                onPointerUp={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
-                }}
-                onPointerCancel={() => {
-                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
-                }}
-                onLostPointerCapture={() => {
-                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
-                }}
-                onClick={event => event.stopPropagation()}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      </div>
+      <div className="touch-controls" aria-label="Touch game controls">
+        <div className="touch-dpad" aria-label="Movement">
+          {([
+            ['ArrowUp', '▲', 'Move up'],
+            ['ArrowLeft', '◀', 'Move left'],
+            ['ArrowDown', '▼', 'Move down'],
+            ['ArrowRight', '▶', 'Move right']
+          ] as const).map(([key, label, description]) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={description}
+              onPointerDown={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (isOverlayOpenRef.current) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                engineRef.current?.handleKeyDown(key);
+              }}
+              onPointerUp={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                engineRef.current?.handleKeyUp(key);
+              }}
+              onPointerCancel={() => engineRef.current?.handleKeyUp(key)}
+              onLostPointerCapture={() => engineRef.current?.handleKeyUp(key)}
+              onClick={event => event.stopPropagation()}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        <div className="touch-actions" aria-label="Actions">
+          {([
+            [' ', 'Attack', 'Attack'],
+            ['e', 'Talk', 'Interact'],
+            ['x', 'Guard', 'Shield'],
+            ['Shift', 'Dash', 'Dash']
+          ] as const).map(([key, label, description]) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={description}
+              onPointerDown={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (isOverlayOpenRef.current) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                if (key === 'Shift') engineRef.current?.handleActionPress('dash');
+                else engineRef.current?.handleKeyDown(key);
+              }}
+              onPointerUp={event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+              }}
+              onPointerCancel={() => {
+                if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+              }}
+              onLostPointerCapture={() => {
+                if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+              }}
+              onClick={event => event.stopPropagation()}
+            >
+              {label}
+            </button>
+          ))}
+          </div>
       </div>
       {!isFullscreen && (
         <p className="game-controls-hint">
