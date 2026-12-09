@@ -86,7 +86,7 @@ export interface NearbyInteractable {
 }
 
 export class Player extends Entity {
-  public spriteOffset = { x: -6, y: -14 };
+  public spriteOffset = { x: -10, y: -22 };
   public baseSpeed = 1.4;
   public facing: Direction = DIR_DOWN;
   public walkAnimTimer = 0;
@@ -276,9 +276,9 @@ export class Player extends Entity {
       let speed = this.isBlocking ? this.baseSpeed * 0.5 : this.baseSpeed;
       if (dx !== 0 && dy !== 0) speed /= Math.SQRT2;
 
-      if (dx !== 0 && dy === 0) {
+      if (Math.abs(dx) > Math.abs(dy)) {
         this.facing = dx > 0 ? DIR_RIGHT : DIR_LEFT;
-      } else if (dy !== 0 && dx === 0) {
+      } else {
         this.facing = dy > 0 ? DIR_DOWN : DIR_UP;
       }
 
@@ -675,7 +675,7 @@ export class Player extends Entity {
   public draw(ctx: CanvasRenderingContext2D) {
     if (this.isDead) return;
 
-    spriteManager.drawShadow(ctx, this.x + 6, this.y + 10, 12);
+    spriteManager.drawShadow(ctx, this.x + 6, this.y + 10, 17);
 
     // Draw dash afterimages with current equipment
     for (const ai of this.afterimages) {
@@ -759,8 +759,8 @@ export class NPC extends Entity {
   }
 
   public draw(ctx: CanvasRenderingContext2D) {
-    spriteManager.drawShadow(ctx, this.x + 8, this.y + 15, 13);
-    spriteManager.drawNpc(ctx, this.sprite, this.x - 4, this.y - 8, this.facing);
+    spriteManager.drawShadow(ctx, this.x + 8, this.y + 15, 18);
+    spriteManager.drawNpc(ctx, this.sprite, this.x - 8, this.y - 16, this.facing);
   }
 }
 
@@ -858,8 +858,8 @@ export class Enemy extends Entity {
 
   public draw(ctx: CanvasRenderingContext2D) {
     if (this.isDead) return;
-    const dx = Math.floor(this.x - 5);
-    const dy = Math.floor(this.y - 10);
+    const dx = Math.floor(this.x - 9);
+    const dy = Math.floor(this.y - 20);
     spriteManager.drawShadow(ctx, this.x + 8, this.y + 14, 12);
 
     spriteManager.draw(ctx, `enemy_${this.type}_${this.animFrame}`, dx, dy);
@@ -869,7 +869,7 @@ export class Enemy extends Entity {
     const barW = 18;
     const barH = 2;
     const barX = Math.floor(this.x + (this.width - barW) / 2);
-    const barY = Math.floor(this.y - 12);
+    const barY = Math.floor(this.y - 23);
 
     ctx.fillStyle = '#080a10';
     ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
@@ -984,8 +984,8 @@ export class BossKing extends Entity {
 
   public draw(ctx: CanvasRenderingContext2D) {
     if (this.isDead) return;
-    spriteManager.drawShadow(ctx, this.x + 8, this.y + 15, 14);
-    spriteManager.draw(ctx, `boss_king_${this.animFrame}`, Math.floor(this.x - 4), Math.floor(this.y - 8));
+    spriteManager.drawShadow(ctx, this.x + 8, this.y + 15, 20);
+    spriteManager.draw(ctx, `boss_king_${this.animFrame}`, Math.floor(this.x - 8), Math.floor(this.y - 16));
     if (this.hurtTimer > 0) drawHitSparks(ctx, this.x + 8, this.y + 4, this.hurtTimer, 22);
     for (const sw of this.shockwaves) {
       spriteManager.draw(ctx, 'boss_shockwave', sw.x, sw.y);
@@ -995,7 +995,7 @@ export class BossKing extends Entity {
     const bBarW = 26;
     const bBarH = 3;
     const bBarX = Math.floor(this.x + (this.width - bBarW) / 2);
-    const bBarY = Math.floor(this.y - 15);
+    const bBarY = Math.floor(this.y - 23);
 
     ctx.fillStyle = '#080a10';
     ctx.fillRect(bBarX - 1, bBarY - 1, bBarW + 2, bBarH + 2);

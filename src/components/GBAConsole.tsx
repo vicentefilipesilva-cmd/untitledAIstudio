@@ -4,7 +4,8 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { GameEngine } from '../game/engine';
+import type { GameEngine } from '../game/engine';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../types/game';
 
 interface GBAConsoleProps {
   engineRef: React.MutableRefObject<GameEngine | null>;
@@ -29,7 +30,7 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
   onSwitchJournalTab,
   onOpenMap
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaserHostRef = useRef<HTMLDivElement | null>(null);
   const onOpenJournalRef = useRef(onOpenJournal);
   const onOpenMapRef = useRef(onOpenMap);
   const isOverlayOpenRef = useRef(isOverlayOpen);
@@ -45,11 +46,40 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
   }, [isOverlayOpen, isJournalOpen, onOpenJournal, onOpenMap, onSwitchJournalTab]);
 
   useEffect(() => {
-    if (!canvasRef.current) return;
-    const engine = new GameEngine(canvasRef.current);
-    engineRef.current = engine;
-    engine.start();
+    if (!phaserHostRef.current) return;
+    let cancelled = false;
+    let phaserGame: { destroy: (removeCanvas: boolean, noReturn?: boolean) => void } | null = null;
 
+    void Promise.all([import('phaser'), import('../game/PhaserHost')]).then(([phaserModule, hostModule]) => {
+      if (cancelled || !phaserHostRef.current) return;
+      const Phaser = phaserModule.default;
+      phaserGame = new Phaser.Game({
+        type: Phaser.AUTO,
+        width: SCREEN_WIDTH * 2,
+        height: SCREEN_HEIGHT * 2,
+        parent: phaserHostRef.current,
+        backgroundColor: '#080a10',
+        render: {
+          antialias: false,
+          pixelArt: true,
+          roundPixels: true,
+          clearBeforeRender: true
+        },
+        scale: {
+          mode: Phaser.Scale.FIT,
+          autoCenter: Phaser.Scale.CENTER_BOTH
+        },
+        fps: {
+          target: 60,
+          forceSetTimeOut: false
+        },
+        scene: [new hostModule.AdventureScene(engineRef)]
+      });
+    }).catch(error => {
+      console.error('Unable to initialize the Phaser game.', error);
+    });
+
+    const getEngine = () => engineRef.current;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat && ['shift', 'c'].includes(e.key.toLowerCase())) {
         e.preventDefault();
@@ -69,22 +99,22 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
         if (!e.repeat) onSwitchJournalTabRef.current(e.key === 'ArrowLeft' ? 'left' : 'right');
         return;
       }
-      if (lower === 'm' && !engine.isGameOver) {
+      if (lower === 'm' && !getEngine()?.isGameOver) {
         e.preventDefault();
         if (!e.repeat) onOpenMapRef.current();
         return;
       }
       if (isOverlayOpenRef.current) {
-        engine.releaseInputs();
+        getEngine()?.releaseInputs();
         return;
       }
-      engine.handleKeyDown(e.key);
+      getEngine()?.handleKeyDown(e.key);
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => engine.handleKeyUp(e.key);
-    const handleBlur = () => engine.releaseInputs();
+    const handleKeyUp = (e: KeyboardEvent) => getEngine()?.handleKeyUp(e.key);
+    const handleBlur = () => getEngine()?.releaseInputs();
     const handleVisibilityChange = () => {
-      if (document.hidden) engine.releaseInputs();
+      if (document.hidden) getEngine()?.releaseInputs();
     };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
@@ -92,7 +122,10 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      engine.stop();
+      cancelled = true;
+      phaserGame?.destroy(true);
+      engineRef.current?.stop();
+      engineRef.current = null;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
@@ -103,9 +136,9 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
   return (
     <section className={`game-stage ${isFullscreen ? 'game-stage-fullscreen' : ''}`} aria-label="Game screen">
       <div className="game-screen-wrap">
-        <canvas
-          ref={canvasRef}
-          className="game-screen image-rendering-pixelated"
+        <div
+          ref={phaserHostRef}
+          className="game-phaser-host"
           onClick={() => engineRef.current?.handleActionPress('interact')}
           aria-label="Legend of the Chivalric Fall game. Use WASD or arrow keys to move."
           title="Click to interact; use WASD or arrow keys to move"
@@ -135,10 +168,79 @@ export const GBAConsole: React.FC<GBAConsoleProps> = ({
             {isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
           </button>
         </div>
+        <div className="touch-controls" aria-label="Touch game controls">
+          <div className="touch-dpad" aria-label="Movement">
+            {([
+              ['ArrowUp', '▲', 'Move up'],
+              ['ArrowLeft', '◀', 'Move left'],
+              ['ArrowDown', '▼', 'Move down'],
+              ['ArrowRight', '▶', 'Move right']
+            ] as const).map(([key, label, description]) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={description}
+                onPointerDown={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (isOverlayOpenRef.current) return;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  engineRef.current?.handleKeyDown(key);
+                }}
+                onPointerUp={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  engineRef.current?.handleKeyUp(key);
+                }}
+                onPointerCancel={() => engineRef.current?.handleKeyUp(key)}
+                onLostPointerCapture={() => engineRef.current?.handleKeyUp(key)}
+                onClick={event => event.stopPropagation()}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="touch-actions" aria-label="Actions">
+            {([
+              [' ', 'Attack', 'Attack'],
+              ['e', 'Talk', 'Interact'],
+              ['x', 'Guard', 'Shield'],
+              ['Shift', 'Dash', 'Dash']
+            ] as const).map(([key, label, description]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={description}
+                onPointerDown={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (isOverlayOpenRef.current) return;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  if (key === 'Shift') engineRef.current?.handleActionPress('dash');
+                  else engineRef.current?.handleKeyDown(key);
+                }}
+                onPointerUp={event => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+                }}
+                onPointerCancel={() => {
+                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+                }}
+                onLostPointerCapture={() => {
+                  if (key !== 'Shift') engineRef.current?.handleKeyUp(key);
+                }}
+                onClick={event => event.stopPropagation()}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       {!isFullscreen && (
         <p className="game-controls-hint">
-          Move: WASD / arrows <span>·</span> Interact: E / Enter <span>·</span> Attack: Space / Z <span>·</span> Journal: J / Tab <span>·</span> Fullscreen: button above
+          Move: WASD / arrows <span>·</span> Interact: E / Enter <span>·</span> Attack: Space / Z <span>·</span> Journal: J / Tab <span>·</span> Touch controls on mobile
         </p>
       )}
     </section>

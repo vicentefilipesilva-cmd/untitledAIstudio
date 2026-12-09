@@ -43,7 +43,7 @@ const EnemyPortrait: React.FC<{ enemyId: BestiaryEntryId }> = ({ enemyId }) => {
     if (!canvas || !context) return;
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    spriteManager.draw(context, BESTIARY_SPRITES[enemyId], 8, 8, 2);
+    spriteManager.draw(context, BESTIARY_SPRITES[enemyId], 0, 0, 2);
   }, [enemyId]);
 
   return <canvas ref={canvasRef} width={64} height={64} className="h-16 w-16 image-rendering-pixelated" aria-hidden="true" />;

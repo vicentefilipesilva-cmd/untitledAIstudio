@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export const SCREEN_WIDTH = 240;
-export const SCREEN_HEIGHT = 160;
+export const SCREEN_WIDTH = 256;
+export const SCREEN_HEIGHT = 192;
 export const TILE_SIZE = 16;
 
 export const DIR_DOWN = 0;

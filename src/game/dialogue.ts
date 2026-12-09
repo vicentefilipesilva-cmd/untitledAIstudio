@@ -495,17 +495,17 @@ export class DialogueSystem {
     const portraitSprite = this.currentSpeakerSprite;
     const hasPortrait = Boolean(portraitSprite);
 
-    const boxX = 6;
-    const boxW = screenW - 12;
-    const innerW = hasPortrait ? boxW - 46 : boxW - 16;
-    const textStartX = hasPortrait ? boxX + 40 : boxX + 8;
+    const boxX = 8;
+    const boxW = screenW - 16;
+    const innerW = hasPortrait ? boxW - 68 : boxW - 20;
+    const textStartX = hasPortrait ? boxX + 56 : boxX + 10;
 
-    ctx.font = '9px sans-serif';
+    ctx.font = '10px sans-serif';
     const lines = this.wrapLines(ctx, this.displayedText, innerW);
-    const lineH = 11;
-    const minHeight = hasPortrait ? 50 : 40;
-    const boxH = Math.min(70, Math.max(minHeight, 22 + lines.length * lineH));
-    const boxY = screenH - boxH - 6;
+    const lineH = 13;
+    const minHeight = hasPortrait ? 72 : 62;
+    const boxH = Math.min(88, Math.max(minHeight, 25 + lines.length * lineH));
+    const boxY = screenH - boxH - 8;
 
     ctx.fillStyle = 'rgba(8, 10, 16, 0.58)';
     ctx.fillRect(boxX + 3, boxY + 3, boxW, boxH);
@@ -521,12 +521,12 @@ export class DialogueSystem {
 
     // Speaker Name Tag
     if (this.currentSpeaker) {
-      ctx.font = 'bold 8px sans-serif';
+      ctx.font = 'bold 9px sans-serif';
       const nameW = Math.min(boxW - 12, ctx.measureText(this.currentSpeaker).width + 12);
       ctx.fillStyle = '#b58c45';
-      ctx.fillRect(boxX + 6, boxY - 7, nameW, 11);
+      ctx.fillRect(boxX + 6, boxY - 8, nameW, 13);
       ctx.fillStyle = '#101a2b';
-      ctx.fillRect(boxX + 7, boxY - 6, nameW - 2, 9);
+      ctx.fillRect(boxX + 7, boxY - 7, nameW - 2, 11);
       ctx.fillStyle = '#ffe8a3';
       ctx.fillText(this.currentSpeaker, boxX + 11, boxY + 1);
     }
@@ -534,40 +534,38 @@ export class DialogueSystem {
     // Portrait Frame
     if (hasPortrait && portraitSprite) {
       const portX = boxX + 6;
-      const portY = boxY + Math.floor((boxH - 30) / 2);
+      const portY = boxY + Math.floor((boxH - 40) / 2);
       ctx.fillStyle = '#080a10';
-      ctx.fillRect(portX - 2, portY - 2, 30, 30);
+      ctx.fillRect(portX - 2, portY - 2, 42, 42);
       ctx.fillStyle = '#c8a45c';
-      ctx.fillRect(portX - 1, portY - 1, 28, 28);
+      ctx.fillRect(portX - 1, portY - 1, 40, 40);
       ctx.fillStyle = '#101a2b';
-      ctx.fillRect(portX, portY, 26, 26);
+      ctx.fillRect(portX, portY, 38, 38);
 
       // Draw portrait sprite centered
-      const spriteWidth = spriteManager.sprites[portraitSprite]?.width || 24;
-      const spriteHeight = spriteManager.sprites[portraitSprite]?.height || 24;
       spriteManager.drawNpc(
         ctx,
         portraitSprite,
-        portX + Math.floor((26 - spriteWidth) / 2),
-        portY + Math.floor((26 - spriteHeight) / 2),
+        portX + 3,
+        portY + 3,
         0
       );
     }
 
     // Dialogue text rendering
-    const textStartY = boxY + 14;
+    const textStartY = boxY + 18;
     ctx.fillStyle = '#f4ecd8';
-    ctx.font = '9px sans-serif';
+    ctx.font = '10px sans-serif';
     for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], textStartX, textStartY + 2 + i * lineH);
+      ctx.fillText(lines[i], textStartX, textStartY + 3 + i * lineH);
     }
 
     // Animated continuation arrow
     if (this.isPageComplete) {
       const bounce = Math.floor(Date.now() / 250) % 2 === 0 ? 0 : 2;
       ctx.fillStyle = '#b45309';
-      ctx.font = '8px monospace';
-      ctx.fillText('▼', boxX + boxW - 12, boxY + boxH - 4 - bounce);
+      ctx.font = '9px monospace';
+      ctx.fillText('▼', boxX + boxW - 16, boxY + boxH - 5 - bounce);
     }
   }
 

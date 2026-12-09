@@ -18,6 +18,8 @@ const PLAYER_FRONT_HEAD = [
   "....hHHHHHh....."
 ];
 
+const CHARACTER_FRAME_SIZE = 32;
+
 const PLAYER_SIDE_HEAD = [
   "......hhHH......",
   "....hhHHHHHH....",
@@ -386,20 +388,21 @@ export class SpriteManager {
       }
     }
 
-    const frame = this.createCanvas(24, 24);
+    const frame = this.createCanvas(CHARACTER_FRAME_SIZE, CHARACTER_FRAME_SIZE);
     if (maxX < minX || maxY < minY) return frame.canvas;
     source.ctx.putImageData(pixels, 0, 0);
     const spriteWidth = maxX - minX + 1;
     const spriteHeight = maxY - minY + 1;
-    const scale = Math.min(22 / spriteWidth, 22 / spriteHeight);
+    const drawSize = CHARACTER_FRAME_SIZE - 2;
+    const scale = Math.min(drawSize / spriteWidth, drawSize / spriteHeight);
     const drawWidth = Math.max(1, Math.round(spriteWidth * scale));
     const drawHeight = Math.max(1, Math.round(spriteHeight * scale));
     frame.ctx.imageSmoothingEnabled = false;
     frame.ctx.drawImage(
       source.canvas,
       minX, minY, spriteWidth, spriteHeight,
-      Math.floor((24 - drawWidth) / 2),
-      Math.floor((24 - drawHeight) / 2),
+      Math.floor((CHARACTER_FRAME_SIZE - drawWidth) / 2),
+      Math.floor((CHARACTER_FRAME_SIZE - drawHeight) / 2),
       drawWidth, drawHeight
     );
     return frame.canvas;
@@ -525,19 +528,20 @@ export class SpriteManager {
       }
     }
 
-    const frame = this.createCanvas(24, 24);
+    const frame = this.createCanvas(CHARACTER_FRAME_SIZE, CHARACTER_FRAME_SIZE);
     if (maxX < minX || maxY < minY) return frame.canvas;
     const spriteWidth = maxX - minX + 1;
     const spriteHeight = maxY - minY + 1;
-    const scale = Math.min(22 / spriteWidth, 22 / spriteHeight);
+    const drawSize = CHARACTER_FRAME_SIZE - 2;
+    const scale = Math.min(drawSize / spriteWidth, drawSize / spriteHeight);
     const drawWidth = Math.max(1, Math.round(spriteWidth * scale));
     const drawHeight = Math.max(1, Math.round(spriteHeight * scale));
     source.ctx.putImageData(pixels, 0, 0);
     frame.ctx.drawImage(
       source.canvas,
       minX, minY, spriteWidth, spriteHeight,
-      Math.floor((24 - drawWidth) / 2),
-      Math.floor((24 - drawHeight) / 2),
+      Math.floor((CHARACTER_FRAME_SIZE - drawWidth) / 2),
+      Math.floor((CHARACTER_FRAME_SIZE - drawHeight) / 2),
       drawWidth, drawHeight
     );
     return frame.canvas;
@@ -546,6 +550,8 @@ export class SpriteManager {
   private createPlayerEquipmentSprite(base: HTMLCanvasElement, sword: boolean, shield: boolean) {
     const equipment = this.createCanvas(base.width, base.height);
     equipment.ctx.drawImage(base, 0, 0);
+    equipment.ctx.save();
+    equipment.ctx.scale(CHARACTER_FRAME_SIZE / 24, CHARACTER_FRAME_SIZE / 24);
 
     if (shield) {
       equipment.ctx.fillStyle = this.palette.outline;
@@ -570,6 +576,7 @@ export class SpriteManager {
       equipment.ctx.fillRect(19, 19, 2, 2);
     }
 
+    equipment.ctx.restore();
     return equipment.canvas;
   }
 
@@ -581,30 +588,41 @@ export class SpriteManager {
 
     for (const name of characterSprites) {
       const source = this.sprites[name];
-      const enlarged = this.createCanvas(24, 24);
-      enlarged.ctx.drawImage(source, 0, 0, 24, 24);
+      const enlarged = this.createCanvas(CHARACTER_FRAME_SIZE, CHARACTER_FRAME_SIZE);
+      enlarged.ctx.drawImage(
+        source,
+        0, 0, source.width, source.height,
+        0, 0, CHARACTER_FRAME_SIZE, CHARACTER_FRAME_SIZE
+      );
+      enlarged.ctx.save();
+      enlarged.ctx.scale(CHARACTER_FRAME_SIZE / 24, CHARACTER_FRAME_SIZE / 24);
 
       if (name.startsWith('enemy_corrupt_knight_')) {
         this.drawCorruptKnightAccents(enlarged.ctx);
       }
       if (name.startsWith('boss_king_')) this.drawRoyalMantleAccents(enlarged.ctx);
+      enlarged.ctx.restore();
       this.sprites[name] = enlarged.canvas;
     }
   }
 
   public drawTravelerHat(ctx: CanvasRenderingContext2D, x: number, y: number) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(4 / 3, 4 / 3);
     ctx.fillStyle = '#493018';
-    ctx.fillRect(x + 8, y, 9, 4);
+    ctx.fillRect(8, 0, 9, 4);
     ctx.fillStyle = '#a8752e';
-    ctx.fillRect(x + 9, y + 1, 7, 2);
+    ctx.fillRect(9, 1, 7, 2);
     ctx.fillStyle = '#e6c46c';
-    ctx.fillRect(x + 10, y + 1, 3, 1);
+    ctx.fillRect(10, 1, 3, 1);
     ctx.fillStyle = '#765020';
-    ctx.fillRect(x + 5, y + 4, 15, 1);
+    ctx.fillRect(5, 4, 15, 1);
     ctx.fillStyle = '#a8752e';
-    ctx.fillRect(x + 7, y + 3, 12, 1);
-    ctx.fillRect(x + 6, y + 5, 3, 1);
-    ctx.fillRect(x + 17, y + 5, 2, 1);
+    ctx.fillRect(7, 3, 12, 1);
+    ctx.fillRect(6, 5, 3, 1);
+    ctx.fillRect(17, 5, 2, 1);
+    ctx.restore();
   }
 
   private drawCorruptKnightAccents(ctx: CanvasRenderingContext2D) {
@@ -2484,12 +2502,12 @@ export class SpriteManager {
 
     if (facing === DIR_LEFT) {
       ctx.save();
-      ctx.translate(x + 24, y);
+      ctx.translate(x + 32, y);
       ctx.scale(-1, 1);
       this.draw(ctx, spriteName, 0, 0);
       ctx.restore();
       ctx.fillStyle = this.palette.darkNavy;
-      ctx.fillRect(x + 7, y + 7, 1, 1);
+      ctx.fillRect(x + 9, y + 9, 1, 1);
       return;
     }
 

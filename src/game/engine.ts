@@ -153,9 +153,10 @@ export class GameEngine {
   public screenShake = 0;
   public hitStop = 0;
   private ambientTimer = 0;
+  private atmosphereTimer = 0;
+  private fogTimer = 0;
 
   private isBooted = false;
-  private animationFrameId: number | null = null;
   private kingConfrontationTimer: number | null = null;
   private enemyDropListener: EventListener | null = null;
   private readonly saveAfterDialogue = () => {
@@ -169,8 +170,12 @@ export class GameEngine {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    this.canvas.width = SCREEN_WIDTH * CANVAS_RENDER_SCALE;
-    this.canvas.height = SCREEN_HEIGHT * CANVAS_RENDER_SCALE;
+    if (this.canvas.width !== SCREEN_WIDTH * CANVAS_RENDER_SCALE) {
+      this.canvas.width = SCREEN_WIDTH * CANVAS_RENDER_SCALE;
+    }
+    if (this.canvas.height !== SCREEN_HEIGHT * CANVAS_RENDER_SCALE) {
+      this.canvas.height = SCREEN_HEIGHT * CANVAS_RENDER_SCALE;
+    }
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Unable to create the game canvas rendering context.');
     this.ctx = context;
@@ -829,6 +834,55 @@ export class GameEngine {
         });
       }
     }
+
+    const woodedRoute = this.currentMapId === 'forest' || /^route/.test(this.currentMapId);
+    if (woodedRoute && this.atmosphereTimer > 0) {
+      this.atmosphereTimer--;
+    } else if (woodedRoute) {
+      this.atmosphereTimer = 14 + Math.floor(Math.random() * 18);
+      this.particles.push({
+        x: this.camera.x + Math.random() * SCREEN_WIDTH,
+        y: this.camera.y + Math.random() * SCREEN_HEIGHT * 0.75,
+        vx: -0.3 + Math.random() * 0.6,
+        vy: 0.25 + Math.random() * 0.4,
+        color: Math.random() < 0.55 ? '#d9bc77' : '#9cbd77',
+        size: 2,
+        life: 100,
+        maxLife: 100,
+        type: 'leaf'
+      });
+    }
+
+    if (woodedRoute && this.fogTimer > 0) {
+      this.fogTimer--;
+    } else if (woodedRoute) {
+      this.fogTimer = 115 + Math.floor(Math.random() * 100);
+      this.particles.push({
+        x: this.camera.x + (Math.random() < 0.5 ? 12 : SCREEN_WIDTH - 12),
+        y: this.camera.y + 38 + Math.random() * (SCREEN_HEIGHT - 76),
+        vx: Math.random() < 0.5 ? 0.08 : -0.08,
+        vy: 0,
+        color: '#cbd5e1',
+        size: 30 + Math.random() * 14,
+        life: 220,
+        maxLife: 220,
+        type: 'fog'
+      });
+    }
+
+    if (this.currentMapId.includes('_') && Math.random() < 0.04) {
+      this.particles.push({
+        x: this.camera.x + Math.random() * SCREEN_WIDTH,
+        y: this.camera.y + Math.random() * SCREEN_HEIGHT,
+        vx: -0.08 + Math.random() * 0.16,
+        vy: -0.06,
+        color: '#f1d8a8',
+        size: 1,
+        life: 80,
+        maxLife: 80,
+        type: 'dust'
+      });
+    }
   }
 
   public tryAgainFromCheckpoint() {
@@ -1060,6 +1114,8 @@ export class GameEngine {
   }
 
   public render() {
+    this.ctx.setTransform(CANVAS_RENDER_SCALE, 0, 0, CANVAS_RENDER_SCALE, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     this.ctx.save();
     const shakeX = this.screenShake ? (Math.random() * 2 - 1) * this.screenShake : 0;
@@ -1067,6 +1123,8 @@ export class GameEngine {
     this.ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
 
     this.renderMapTiles();
+    this.renderParallaxLandmarks();
+    this.renderTorchFixtures();
     this.renderPuzzleProps();
 
     if (this.currentMapData.altar) {
@@ -1080,6 +1138,7 @@ export class GameEngine {
 
     this.renderDepthSortedActors();
     this.renderVisualEffects();
+    this.renderAmbientLighting();
 
     this.ctx.restore();
 
@@ -1128,11 +1187,25 @@ export class GameEngine {
       const fade = Math.min(1, particle.life / Math.max(1, particle.maxLife));
       this.ctx.globalAlpha = particle.type === 'firefly'
         ? fade * (0.45 + 0.55 * Math.sin(Date.now() / 90 + particle.x))
-        : fade;
+        : particle.type === 'fog' ? fade * 0.08
+          : particle.type === 'dust' ? fade * 0.4
+            : fade;
       this.ctx.fillStyle = particle.color;
       const x = Math.round(particle.x);
       const y = Math.round(particle.y);
-      if (particle.type === 'spark') {
+      if (particle.type === 'fog') {
+        const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, particle.size);
+        gradient.addColorStop(0, particle.color);
+        gradient.addColorStop(1, 'transparent');
+        this.ctx.fillStyle = gradient;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, particle.size, 0, Math.PI * 2);
+        this.ctx.fill();
+      } else if (particle.type === 'leaf') {
+        this.ctx.fillRect(x, y, particle.size + 1, particle.size);
+        this.ctx.fillStyle = '#e8d39b';
+        this.ctx.fillRect(x + 1, y, 1, particle.size);
+      } else if (particle.type === 'spark') {
         this.ctx.fillRect(x - 1, y, particle.size + 2, 1);
         this.ctx.fillRect(x, y - 1, 1, particle.size + 2);
       } else {
@@ -1152,6 +1225,128 @@ export class GameEngine {
     }
     this.ctx.globalAlpha = 1;
     this.ctx.textAlign = 'start';
+  }
+
+  private renderTorchFixtures() {
+    if (!this.currentMapId.includes('_') && this.currentMapId !== 'capital') return;
+
+    const width = this.currentMapData.width;
+    const y = this.currentMapId === 'capital' ? 2 * TILE_SIZE : 3 * TILE_SIZE;
+    const positions = [TILE_SIZE, (width - 2) * TILE_SIZE];
+    const flicker = Math.floor(Date.now() / 110) % 2;
+    for (const x of positions) {
+      this.ctx.fillStyle = '#3b2114';
+      this.ctx.fillRect(x + 6, y + 7, 4, 7);
+      this.ctx.fillStyle = '#b77932';
+      this.ctx.fillRect(x + 7, y + 6, 2, 5);
+      this.ctx.fillStyle = flicker ? '#ffb84d' : '#ffe08a';
+      this.ctx.fillRect(x + 6, y + 2, 4, 5);
+      this.ctx.fillStyle = '#fff4bd';
+      this.ctx.fillRect(x + 7, y + 3, 2, 2);
+    }
+  }
+
+  private renderParallaxLandmarks() {
+    const wooded = this.currentMapId === 'forest' || /^route/.test(this.currentMapId);
+    const settlement = [
+      'village', 'aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon', 'capital'
+    ].includes(this.currentMapId);
+    if (!wooded && !settlement && this.currentMapId !== 'royalRoad') return;
+
+    const ctx = this.ctx;
+    const left = this.camera.x - 12;
+    const right = this.camera.x + SCREEN_WIDTH + 12;
+    const horizon = this.camera.y + 68;
+    const parallax = this.camera.x * (wooded ? 0.16 : 0.1);
+
+    ctx.save();
+    ctx.globalAlpha = wooded ? 0.22 : 0.14;
+    const haze = ctx.createLinearGradient(0, this.camera.y + 36, 0, this.camera.y + 100);
+    haze.addColorStop(0, wooded ? 'rgba(177, 201, 164, 0.22)' : 'rgba(218, 198, 155, 0.16)');
+    haze.addColorStop(1, 'rgba(160, 177, 165, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(this.camera.x, this.camera.y + 36, SCREEN_WIDTH, 64);
+
+    if (wooded || this.currentMapId === 'royalRoad') {
+      const ridgeBase = horizon + 38;
+      const ridge = (baseY: number, amplitude: number, frequency: number, color: string, offset: number) => {
+        ctx.beginPath();
+        ctx.moveTo(left, ridgeBase);
+        for (let x = left; x <= right; x += 8) {
+          const screenX = x - this.camera.x;
+          const waveX = screenX + parallax * offset;
+          const y = baseY +
+            Math.sin(waveX * frequency) * amplitude +
+            Math.sin(waveX * frequency * 0.43 + 1.7) * amplitude * 0.55;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(right, ridgeBase);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+
+      ridge(horizon - 9, 8, 0.026, '#607d68', 0.65);
+      ridge(horizon + 2, 11, 0.041, '#3f604b', 1);
+      if (wooded) {
+        ctx.fillStyle = '#294c3c';
+        for (let index = -1; index < 8; index++) {
+          const screenX = ((index * 47 - parallax * 1.35) % (SCREEN_WIDTH + 64)) - 32;
+          const x = this.camera.x + screenX;
+          const baseY = horizon + 16 + (index % 2) * 7;
+          ctx.beginPath();
+          ctx.moveTo(x - 15, baseY);
+          ctx.lineTo(x, baseY - 38 - (index % 3) * 4);
+          ctx.lineTo(x + 15, baseY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillRect(x - 2, baseY - 5, 4, 8);
+        }
+      }
+    } else {
+      const skylineY = this.camera.y + 89;
+      ctx.fillStyle = this.currentMapId === 'capital' ? '#3d4351' : '#596473';
+      for (let index = -1; index < 7; index++) {
+        const screenX = ((index * 54 - parallax) % (SCREEN_WIDTH + 72)) - 36;
+        const x = this.camera.x + screenX;
+        const baseY = skylineY + (index % 2) * 5;
+        const towerHeight = 24 + (index % 3) * 7;
+        ctx.fillRect(x - 10, baseY - towerHeight, 20, towerHeight);
+        ctx.beginPath();
+        ctx.moveTo(x - 13, baseY - towerHeight);
+        ctx.lineTo(x, baseY - towerHeight - 13);
+        ctx.lineTo(x + 13, baseY - towerHeight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(229, 207, 165, 0.68)';
+        ctx.fillRect(x - 1, baseY - towerHeight + 7, 2, Math.max(4, towerHeight - 12));
+        ctx.fillStyle = this.currentMapId === 'capital' ? '#3d4351' : '#596473';
+      }
+      ctx.fillRect(this.camera.x, skylineY, SCREEN_WIDTH, 18);
+    }
+
+    ctx.restore();
+  }
+
+  private renderAmbientLighting() {
+    if (!this.currentMapId.includes('_') && this.currentMapId !== 'capital') return;
+
+    const width = this.currentMapData.width;
+    const y = (this.currentMapId === 'capital' ? 2 : 3) * TILE_SIZE + 5;
+    const radius = 46;
+    const flicker = 0.88 + 0.12 * Math.sin(Date.now() / 105);
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = 'screen';
+    this.ctx.globalAlpha = flicker;
+    for (const x of [1.5 * TILE_SIZE, (width - 1.5) * TILE_SIZE]) {
+      const gradient = this.ctx.createRadialGradient(x, y, 2, x, y, radius);
+      gradient.addColorStop(0, 'rgba(255, 177, 82, 0.28)');
+      gradient.addColorStop(0.55, 'rgba(255, 136, 55, 0.08)');
+      gradient.addColorStop(1, 'rgba(255, 120, 40, 0)');
+      this.ctx.fillStyle = gradient;
+      this.ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    this.ctx.restore();
   }
 
   private renderMapTiles() {
@@ -1392,58 +1587,57 @@ export class GameEngine {
   }
 
   private renderHUD() {
-    const inventoryItems = [
-      this.player.hasHat && dialogueManager.questState < QUEST_STATE.TALKED_AFTER_SWORD,
-      this.player.hasSword,
-      this.player.hasMap,
-      this.player.hasShield,
-      this.player.hasFlour && dialogueManager.questState < QUEST_STATE.ORPHAN_FLOUR_RESOLVED,
-      this.player.hasRoyalDecree && dialogueManager.questState < QUEST_STATE.HAS_ROYAL_DECREE_PROOF
-    ].filter(Boolean).length;
-    this.ctx.fillStyle = 'rgba(8, 10, 16, 0.72)';
-    this.ctx.fillRect(1, 1, Math.max(56, 61 + inventoryItems * 15), 29);
-    const heartSpacing = 9;
+    this.ctx.fillStyle = 'rgba(7, 12, 21, 0.9)';
+    this.ctx.fillRect(2, 2, SCREEN_WIDTH - 4, 30);
+    this.ctx.fillStyle = '#b58c45';
+    this.ctx.fillRect(2, 2, SCREEN_WIDTH - 4, 1);
+    this.ctx.fillStyle = '#33445b';
+    this.ctx.fillRect(3, 31, SCREEN_WIDTH - 6, 1);
+    this.ctx.fillStyle = '#27364a';
+    this.ctx.fillRect(75, 7, 1, 20);
+    this.ctx.fillRect(SCREEN_WIDTH - 50, 7, 1, 20);
+
     for (let i = 0; i < this.player.maxHearts; i++) {
       const sprite = i < this.player.hearts ? 'hud_heart_full' : 'hud_heart_empty';
       this.ctx.globalAlpha = this.player.hearts === 1 && i === 0 && Math.floor(Date.now() / 180) % 2 === 0 ? 0.4 : 1;
-      spriteManager.draw(this.ctx, sprite, 4 + i * heartSpacing, 4);
+      spriteManager.draw(this.ctx, sprite, 7 + i * 17, 8);
     }
     this.ctx.globalAlpha = 1;
 
-    let invX = 61;
+    let invX = 82;
     if (this.player.hasHat && dialogueManager.questState < QUEST_STATE.TALKED_AFTER_SWORD) {
-      spriteManager.draw(this.ctx, 'item_hat', invX, 2);
-      invX += 15;
+      spriteManager.draw(this.ctx, 'item_hat', invX, 8);
+      invX += 18;
     }
     if (this.player.hasSword) {
-      spriteManager.draw(this.ctx, this.player.hasWhetstone ? 'item_sword_upgraded' : 'item_sword', invX, 2);
-      invX += 15;
+      spriteManager.draw(this.ctx, this.player.hasWhetstone ? 'item_sword_upgraded' : 'item_sword', invX, 8);
+      invX += 18;
     }
     if (this.player.hasMap) {
-      spriteManager.draw(this.ctx, 'item_map', invX, 2);
-      invX += 15;
+      spriteManager.draw(this.ctx, 'item_map', invX, 8);
+      invX += 18;
     }
     if (this.player.hasShield) {
-      spriteManager.draw(this.ctx, 'item_shield', invX, 2);
-      invX += 15;
+      spriteManager.draw(this.ctx, 'item_shield', invX, 8);
+      invX += 18;
     }
     if (this.player.hasFlour && dialogueManager.questState < QUEST_STATE.ORPHAN_FLOUR_RESOLVED) {
-      spriteManager.draw(this.ctx, 'item_flour', invX, 2);
-      invX += 15;
+      spriteManager.draw(this.ctx, 'item_flour', invX, 8);
+      invX += 18;
     }
     if (this.player.hasRoyalDecree && dialogueManager.questState < QUEST_STATE.HAS_ROYAL_DECREE_PROOF) {
-      spriteManager.draw(this.ctx, 'item_decree', invX, 2);
+      spriteManager.draw(this.ctx, 'item_decree', invX, 8);
     }
 
-    spriteManager.draw(this.ctx, 'item_coin', 1, 15);
-    this.ctx.fillStyle = '#ffe454';
-    this.ctx.font = 'bold 7px sans-serif';
-    this.ctx.fillText(String(this.player.coins), 17, 26);
+    spriteManager.draw(this.ctx, 'item_coin', SCREEN_WIDTH - 47, 8);
+    this.ctx.fillStyle = '#ffe8a3';
+    this.ctx.font = 'bold 9px sans-serif';
+    this.ctx.textAlign = 'right';
+    this.ctx.fillText(String(this.player.coins), SCREEN_WIDTH - 8, 21, 29);
+    this.ctx.textAlign = 'start';
 
     if (this.nearbyInteractable && !dialogueManager.isOpen) {
-      const bx = Math.max(11, Math.min(SCREEN_WIDTH - 11, this.player.x + 6 - this.camera.x));
       const spriteTop = this.player.y + this.player.spriteOffset.y - this.camera.y;
-      const by = Math.max(13, spriteTop - 13);
       const prompt = this.nearbyInteractable.type === 'door'
         ? 'E ENTER'
         : this.nearbyInteractable.type === 'puzzle-lever'
@@ -1457,22 +1651,31 @@ export class GameEngine {
         : this.nearbyInteractable.type === 'altar' && !this.player.hasSword
           ? 'E TAKE'
           : 'E TALK';
-      const promptWidth = prompt.length * 5 + 6;
-      this.ctx.fillStyle = '#101a2b';
-      this.ctx.fillRect(bx - promptWidth / 2, by - 1, promptWidth, 11);
+      const promptWidth = prompt.length * 6 + 12;
+      const bx = Math.max(
+        promptWidth / 2 + 4,
+        Math.min(SCREEN_WIDTH - promptWidth / 2 - 4, this.player.x + 6 - this.camera.x)
+      );
+      const by = Math.max(38, spriteTop - 15);
+      this.ctx.fillStyle = '#080d16';
+      this.ctx.fillRect(bx - promptWidth / 2 - 2, by - 2, promptWidth + 4, 17);
+      this.ctx.fillStyle = '#18263a';
+      this.ctx.fillRect(bx - promptWidth / 2, by, promptWidth, 13);
       this.ctx.strokeStyle = '#e8c66a';
-      this.ctx.strokeRect(bx - promptWidth / 2 - 0.5, by - 1.5, promptWidth + 1, 12);
+      this.ctx.strokeRect(bx - promptWidth / 2 - 0.5, by - 0.5, promptWidth + 1, 14);
       this.ctx.fillStyle = '#fff2bd';
-      this.ctx.font = 'bold 7px sans-serif';
+      this.ctx.font = 'bold 8px sans-serif';
       this.ctx.textAlign = 'center';
-      this.ctx.fillText(prompt, bx, by + 7);
+      this.ctx.fillText(prompt, bx, by + 9);
       this.ctx.textAlign = 'start';
       if (this.nearbyInteractable.hint) {
-        this.ctx.fillStyle = 'rgba(8, 10, 16, 0.8)';
-        this.ctx.fillRect(2, SCREEN_HEIGHT - 10, SCREEN_WIDTH - 4, 8);
+        this.ctx.fillStyle = 'rgba(8, 10, 16, 0.9)';
+        this.ctx.fillRect(4, SCREEN_HEIGHT - 19, SCREEN_WIDTH - 8, 15);
+        this.ctx.strokeStyle = 'rgba(232, 198, 106, 0.72)';
+        this.ctx.strokeRect(4.5, SCREEN_HEIGHT - 18.5, SCREEN_WIDTH - 9, 14);
         this.ctx.fillStyle = '#fff2bd';
-        this.ctx.font = '6px sans-serif';
-        this.ctx.fillText(`Hint: ${this.nearbyInteractable.hint}`, 5, SCREEN_HEIGHT - 4, SCREEN_WIDTH - 10);
+        this.ctx.font = '7px sans-serif';
+        this.ctx.fillText(`Hint: ${this.nearbyInteractable.hint}`, 8, SCREEN_HEIGHT - 9, SCREEN_WIDTH - 16);
       }
     }
   }
@@ -1523,16 +1726,6 @@ export class GameEngine {
     this.ctx.textAlign = 'start';
   }
 
-  public start() {
-    if (this.animationFrameId !== null) return;
-    const loop = () => {
-      this.update();
-      this.render();
-      this.animationFrameId = requestAnimationFrame(loop);
-    };
-    this.animationFrameId = requestAnimationFrame(loop);
-  }
-
   private clearKingConfrontationTimer() {
     if (this.kingConfrontationTimer === null) return;
     window.clearTimeout(this.kingConfrontationTimer);
@@ -1540,10 +1733,6 @@ export class GameEngine {
   }
 
   public stop() {
-    if (this.animationFrameId !== null) {
-      cancelAnimationFrame(this.animationFrameId);
-      this.animationFrameId = null;
-    }
     this.clearKingConfrontationTimer();
     if (this.enemyDropListener) {
       window.removeEventListener('enemyDrop', this.enemyDropListener);

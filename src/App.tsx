@@ -14,7 +14,7 @@ export default function App() {
   const appRootRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [musicOn, setMusicOn] = useState(true);
-  const [scanlinesActive, setScanlinesActive] = useState(true);
+  const [scanlinesActive, setScanlinesActive] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [journalTab, setJournalTab] = useState<'quests' | 'bestiary'>('quests');
   const [mapOpen, setMapOpen] = useState(false);
@@ -102,7 +102,7 @@ export default function App() {
             Legend of the Chivalric Fall
           </span>
           <span className="text-[10px] text-indigo-400 font-mono hidden sm:inline font-bold px-2 py-0.5 rounded bg-indigo-950/60 border border-indigo-800/60">
-            GBA-Inspired Pixel Adventure
+            Nintendo DS-Inspired Adventure
           </span>
         </div>
 
