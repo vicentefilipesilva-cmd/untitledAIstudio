@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { DIR_LEFT, DIR_RIGHT, DIR_UP, Direction } from '../types/game';
+import { DIR_LEFT, DIR_RIGHT, DIR_UP, Direction, TILE_SIZE } from '../types/game';
 
 // High-Quality Pokémon GBC/GBA Style Pixel Art Generator
 // Features 15th-Century French Medieval Architecture, Shaded Trees, Shield Poses & Boss
@@ -236,6 +236,7 @@ export class SpriteManager {
     this.generateHouseInteriorTiles();
     this.generateForestAndNatureTiles();
     this.generateRegionalTiles();
+    this.generateHighResolutionTileArt();
     this.generateNPCSprites();
     this.generateEnemySprites();
     this.generateBossSprites();
@@ -602,8 +603,39 @@ export class SpriteManager {
       }
       if (name.startsWith('boss_king_')) this.drawRoyalMantleAccents(enlarged.ctx);
       enlarged.ctx.restore();
+      const diagonalFacing = ['down_left', 'down_right', 'up_left', 'up_right']
+        .find(facing => name.includes(`_${facing}_`));
+      if (diagonalFacing) this.drawDiagonalHeroDetails(enlarged.ctx, diagonalFacing);
       this.sprites[name] = enlarged.canvas;
     }
+  }
+
+  private drawDiagonalHeroDetails(ctx: CanvasRenderingContext2D, facing: string) {
+    ctx.save();
+    if (facing.endsWith('left')) {
+      ctx.translate(CHARACTER_FRAME_SIZE, 0);
+      ctx.scale(-1, 1);
+    }
+
+    ctx.fillStyle = '#d2935c';
+    ctx.fillRect(12, 12, 2, 1);
+    ctx.fillStyle = this.palette.skinLight;
+    ctx.fillRect(15, 11, 1, 1);
+    ctx.fillStyle = this.palette.heroCoat;
+    ctx.fillRect(15, 19, 1, 4);
+    ctx.fillStyle = this.palette.heroAccent;
+    ctx.fillRect(19, 22, 2, 1);
+    ctx.fillStyle = '#bb8c52';
+    ctx.fillRect(11, 28, 2, 1);
+    ctx.fillRect(23, 28, 2, 1);
+
+    if (facing.startsWith('up_')) {
+      ctx.fillStyle = '#b87843';
+      ctx.fillRect(13, 5, 2, 1);
+      ctx.fillStyle = this.palette.heroCoatDark;
+      ctx.fillRect(13, 17, 1, 4);
+    }
+    ctx.restore();
   }
 
   public drawTravelerHat(ctx: CanvasRenderingContext2D, x: number, y: number) {
@@ -929,10 +961,89 @@ export class SpriteManager {
     store('player_gear_right_1', mirror(overlayMatrix(left_walk1, gear_left)));
     store('player_gear_right_2', mirror(overlayMatrix(left_walk2, gear_left)));
 
+    const shieldDownFrames = [down_idle, down_walk1, down_walk2];
+    const shieldUpFrames = [up_idle, up_walk1, up_walk2];
+    const shieldLeftFrames = [left_idle, left_walk1, left_walk2];
+    shieldDownFrames.forEach((frame, index) =>
+      store(`player_shield_gear_down_${index}`, overlayMatrix(frame, shield_down))
+    );
+    shieldUpFrames.forEach((frame, index) =>
+      store(`player_shield_gear_up_${index}`, overlayMatrix(frame, shield_up))
+    );
+    shieldLeftFrames.forEach((frame, index) =>
+      store(`player_shield_gear_left_${index}`, overlayMatrix(frame, shield_left))
+    );
+    shieldLeftFrames.forEach((frame, index) =>
+      store(`player_shield_gear_right_${index}`, mirror(overlayMatrix(frame, shield_left)))
+    );
+
     for (const direction of ['down', 'up', 'left', 'right']) {
       for (let walkingFrame = 0; walkingFrame < 3; walkingFrame++) {
         this.sprites[`player_equipped_${direction}_${walkingFrame}`] =
           this.sprites[`player_gear_${direction}_${walkingFrame}`];
+      }
+    }
+
+    const downRightUpper = [
+      '.hhHH',
+      'hhHHHHHH',
+      'hHHHHHHHHh',
+      'hHHssssHHHh',
+      'hHHssikHHHh',
+      'hHHddsssHh',
+      '.hHssssHh',
+      '....ttattt',
+      '...tttTTttt',
+      '..sttTTTTtts',
+      '..sttTTTTtts',
+      '...ttggtt'
+    ];
+    const upRightUpper = [
+      '.hhHH',
+      'hhHHHHHH',
+      'hHHHHHHHHh',
+      'hHHHHHHHHHh',
+      'hHHHHHHHHh',
+      'hHHHHHHh',
+      '.hHHHHh',
+      '...ttattt',
+      '..tttTTttt',
+      '.sttTTTTtts',
+      '.sttTTTTtts',
+      '..ttggtt'
+    ];
+    const legPoses = [
+      ['bb..bb', 'bb..bb', 'bbbb..bbbb', ''],
+      ['bbbbb', '.bb..bbbb', '..bb..bb', ''],
+      ['..bbbb', 'bbbb..bb', 'bb', '']
+    ];
+    const centerRows = (rows: string[]) => rows.map(row => {
+      const clipped = row.slice(0, 16);
+      const left = Math.floor((16 - clipped.length) / 2);
+      return `${'.'.repeat(left)}${clipped}${'.'.repeat(16 - left - clipped.length)}`;
+    });
+    const diagonalFrames = (upper: string[]) =>
+      legPoses.map(legs => centerRows([...upper, ...legs]));
+    const diagonalDirections = [
+      { name: 'down_right', upper: downRightUpper, mirror: false, sword: sword_down, shield: shield_down },
+      { name: 'down_left', upper: downRightUpper, mirror: true, sword: sword_down, shield: shield_down },
+      { name: 'up_right', upper: upRightUpper, mirror: false, sword: sword_up, shield: shield_up },
+      { name: 'up_left', upper: upRightUpper, mirror: true, sword: sword_up, shield: shield_up }
+    ] as const;
+
+    for (const direction of diagonalDirections) {
+      const frames = diagonalFrames(direction.upper);
+      for (let walkingFrame = 0; walkingFrame < frames.length; walkingFrame++) {
+        const base = frames[walkingFrame];
+        const orient = (matrix: string[]) => direction.mirror ? mirror(matrix) : matrix;
+        const body = orient(base);
+        const withSword = orient(overlayMatrix(base, direction.sword));
+        const withShield = orient(overlayMatrix(base, direction.shield));
+        const withEquipment = orient(overlayMatrix(base, mergeOverlays(direction.sword, direction.shield)));
+        store(`player_${direction.name}_${walkingFrame}`, body);
+        store(`player_sword_${direction.name}_${walkingFrame}`, withSword);
+        store(`player_shield_gear_${direction.name}_${walkingFrame}`, withShield);
+        store(`player_equipped_${direction.name}_${walkingFrame}`, withEquipment);
       }
     }
 
@@ -1702,6 +1813,178 @@ export class SpriteManager {
         const suffix = tileName.slice('tile_'.length);
         this.sprites[`tile_${themeName}_${suffix}`] = regional.canvas;
       }
+    }
+  }
+
+  private generateHighResolutionTileArt() {
+    const families = [
+      'grass', 'grass_alt', 'grass_flowers', 'dirt', 'cobble', 'bridge',
+      'water_0', 'water_1', 'water_2', 'roof_slate', 'wall_timber',
+      'wall_window', 'door_gothic', 'gothic_stone', 'stained_glass',
+      'royal_throne', 'banner', 'carpet', 'vineyard', 'fountain',
+      'standing_stone', 'lighthouse', 'market_stall', 'bell_tower',
+      'oak_floor', 'bed', 'bookshelf', 'house_table', 'fence', 'sign', 'anvil'
+    ];
+
+    for (const [name, source] of Object.entries(this.sprites)) {
+      if (source.width !== TILE_SIZE || source.height !== TILE_SIZE) continue;
+      const family = families.find(candidate =>
+        name === `tile_${candidate}` || name.endsWith(`_${candidate}`)
+      );
+      if (!family) continue;
+
+      const detailed = this.createCanvas(TILE_SIZE * 2, TILE_SIZE * 2);
+      detailed.ctx.drawImage(source, 0, 0, detailed.canvas.width, detailed.canvas.height);
+
+      const sourceContext = source.getContext('2d');
+      if (!sourceContext) throw new Error(`Unable to read terrain tile pixels for ${name}.`);
+      const pixels = sourceContext.getImageData(0, 0, source.width, source.height).data;
+      let light = '#ffffff';
+      let shadow = '#000000';
+      let brightest = -1;
+      let darkest = Number.POSITIVE_INFINITY;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if (pixels[index + 3] < 200) continue;
+        const luminance = pixels[index] * 0.2126 + pixels[index + 1] * 0.7152 + pixels[index + 2] * 0.0722;
+        const color = `#${[pixels[index], pixels[index + 1], pixels[index + 2]]
+          .map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+        if (luminance > brightest) {
+          brightest = luminance;
+          light = color;
+        }
+        if (luminance < darkest) {
+          darkest = luminance;
+          shadow = color;
+        }
+      }
+
+      const ctx = detailed.ctx;
+      if (family.startsWith('grass')) {
+        ctx.fillStyle = shadow;
+        for (const [x, y] of [[7, 8], [23, 24], [27, 9]]) ctx.fillRect(x, y, 2, 1);
+        ctx.fillStyle = light;
+        for (const [x, y] of [[4, 5], [18, 12], [11, 27], [28, 19]]) {
+          ctx.fillRect(x, y, 2, 1);
+          ctx.fillRect(x + 1, y - 1, 1, 1);
+        }
+      } else if (family === 'dirt') {
+        ctx.fillStyle = shadow;
+        for (const [x, y] of [[5, 7], [24, 23], [18, 10]]) ctx.fillRect(x, y, 2, 1);
+        ctx.fillStyle = light;
+        for (const [x, y] of [[7, 6], [25, 22], [19, 9]]) ctx.fillRect(x, y, 2, 1);
+      } else if (family === 'cobble') {
+        for (const y of [0, TILE_SIZE]) {
+          for (const x of [0, TILE_SIZE]) {
+            ctx.fillStyle = light;
+            ctx.fillRect(x + 2, y + 2, 9, 1);
+            ctx.fillRect(x + 2, y + 2, 1, 7);
+            ctx.fillStyle = shadow;
+            ctx.fillRect(x + 3, y + 12, 10, 1);
+            ctx.fillRect(x + 13, y + 4, 1, 8);
+          }
+        }
+      } else if (family === 'bridge') {
+        for (const y of [4, 12, 20, 28]) {
+          ctx.fillStyle = shadow;
+          ctx.fillRect(3, y, 25, 1);
+          ctx.fillStyle = light;
+          ctx.fillRect(5, y - 2, 9, 1);
+          ctx.fillRect(20, y - 2, 7, 1);
+        }
+      } else if (family === 'roof_slate') {
+        for (const y of [7, 15, 23, 31]) {
+          ctx.fillStyle = shadow;
+          ctx.fillRect(0, y, 32, 1);
+          ctx.fillStyle = light;
+          for (let x = (y / 8) % 2 === 0 ? 2 : 6; x < 32; x += 8) {
+            ctx.fillRect(x, y - 5, 1, 4);
+            ctx.fillRect(x + 2, y - 3, 3, 1);
+          }
+        }
+      } else if (family === 'wall_timber' || family === 'wall_window' || family === 'door_gothic') {
+        ctx.fillStyle = shadow;
+        ctx.fillRect(3, 4, 2, 24);
+        ctx.fillRect(27, 4, 2, 24);
+        ctx.fillStyle = light;
+        ctx.fillRect(6, 3, 19, 1);
+        if (family === 'wall_window') {
+          ctx.fillStyle = '#d7f0ff';
+          ctx.fillRect(12, 12, 5, 2);
+          ctx.fillRect(21, 17, 3, 1);
+        } else if (family === 'door_gothic') {
+          ctx.fillStyle = '#bd864b';
+          ctx.fillRect(12, 13, 1, 12);
+          ctx.fillRect(18, 12, 1, 13);
+          ctx.fillStyle = '#f2ce75';
+          ctx.fillRect(22, 21, 2, 2);
+        }
+      } else if (family === 'gothic_stone' || family === 'standing_stone') {
+        ctx.fillStyle = shadow;
+        ctx.fillRect(2, 11, 28, 1);
+        ctx.fillRect(7, 22, 20, 1);
+        ctx.fillStyle = light;
+        ctx.fillRect(4, 4, 11, 1);
+        ctx.fillRect(19, 15, 8, 1);
+        if (family === 'standing_stone') {
+          ctx.fillStyle = '#d2bd86';
+          ctx.fillRect(15, 9, 1, 7);
+          ctx.fillRect(12, 12, 7, 1);
+        }
+      } else if (family === 'stained_glass') {
+        ctx.fillStyle = '#303d52';
+        ctx.fillRect(15, 4, 2, 24);
+        ctx.fillRect(5, 15, 22, 2);
+        ctx.fillStyle = '#f5d875';
+        ctx.fillRect(14, 14, 4, 4);
+        ctx.fillStyle = '#e8a7a5';
+        ctx.fillRect(9, 8, 2, 3);
+        ctx.fillRect(21, 21, 2, 3);
+        ctx.fillStyle = '#b7e5f4';
+        ctx.fillRect(21, 8, 2, 3);
+      } else if (family === 'carpet' || family === 'banner' || family === 'royal_throne') {
+        ctx.fillStyle = light;
+        for (const [x, y] of [[8, 8], [22, 17], [9, 25]]) {
+          ctx.fillRect(x, y, 2, 1);
+          ctx.fillRect(x + 1, y - 1, 1, 3);
+        }
+        ctx.fillStyle = shadow;
+        ctx.fillRect(4, 4, 1, 24);
+        ctx.fillRect(27, 4, 1, 24);
+      } else if (family === 'oak_floor' || family === 'house_table') {
+        for (const y of [8, 20, 31]) {
+          ctx.fillStyle = shadow;
+          ctx.fillRect(1, y, 30, 1);
+          ctx.fillStyle = light;
+          ctx.fillRect(5, y - 4, 8, 1);
+          ctx.fillRect(20, y - 3, 6, 1);
+        }
+      } else if (family === 'bed' || family === 'bookshelf') {
+        ctx.fillStyle = shadow;
+        ctx.fillRect(4, 8, 24, 1);
+        ctx.fillRect(4, 20, 24, 1);
+        ctx.fillStyle = light;
+        for (const x of [8, 15, 22]) ctx.fillRect(x, 11, 2, 7);
+      } else if (family === 'vineyard' || family === 'fountain' || family === 'lighthouse' ||
+        family === 'market_stall' || family === 'bell_tower' || family === 'fence' ||
+        family === 'sign' || family === 'anvil') {
+        ctx.fillStyle = light;
+        ctx.fillRect(8, 8, 3, 1);
+        ctx.fillRect(20, 18, 2, 1);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(11, 9, 1, 2);
+        ctx.fillRect(22, 19, 1, 2);
+      } else {
+        const phase = Number(family.slice(-1));
+        const rippleX = 3 + phase * 6;
+        ctx.fillStyle = light;
+        ctx.fillRect(rippleX, 7 + phase * 3, 8, 1);
+        ctx.fillRect(20 - phase * 3, 23 - phase * 2, 6, 1);
+        ctx.fillStyle = shadow;
+        ctx.fillRect(rippleX + 2, 9 + phase * 3, 7, 1);
+        ctx.fillRect(18 - phase * 3, 25 - phase * 2, 6, 1);
+      }
+
+      this.sprites[`terrain_${name}`] = detailed.canvas;
     }
   }
 
@@ -2490,6 +2773,15 @@ export class SpriteManager {
     if (s) {
       ctx.drawImage(s, Math.floor(x), Math.floor(y), s.width * scale, s.height * scale);
     }
+  }
+
+  public drawMapTile(ctx: CanvasRenderingContext2D, spriteName: string, x: number, y: number) {
+    const detailed = this.sprites[`terrain_${spriteName}`];
+    if (!detailed) {
+      this.draw(ctx, spriteName, x, y);
+      return;
+    }
+    ctx.drawImage(detailed, Math.floor(x), Math.floor(y), TILE_SIZE, TILE_SIZE);
   }
 
   public drawNpc(ctx: CanvasRenderingContext2D, spriteName: string, x: number, y: number, facing: Direction) {

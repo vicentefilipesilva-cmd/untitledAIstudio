@@ -522,7 +522,7 @@ export class GameEngine {
 
     this.player.x = targetX;
     this.player.y = targetY;
-    this.player.facing = targetFacing;
+    this.player.setFacing(targetFacing);
     this.player.applyInventory(inventory);
     this.syncEquipmentFromQuestProgress();
     this.player.resolveSpawnCollision(mapData);
@@ -1373,7 +1373,7 @@ export class GameEngine {
         const isBridgeDeck = (char === 'C' || char === 'D') && (leftWater || rightWater);
 
         if (char === 'T' || char === 'H' || char === 'S' || char === 'G') {
-          spriteManager.draw(this.ctx, grassVariant, x, y);
+          spriteManager.drawMapTile(this.ctx, grassVariant, x, y);
         }
 
         if (char === 'T') {
@@ -1387,7 +1387,7 @@ export class GameEngine {
               : def.sprite === 'tile_grass' ? grassVariant : def.sprite;
           const regionalSprite = `tile_${terrainTheme}_${baseSprite.slice('tile_'.length)}`;
           const sprite = spriteManager.sprites[regionalSprite] ? regionalSprite : baseSprite;
-          spriteManager.draw(this.ctx, sprite, x, y);
+          spriteManager.drawMapTile(this.ctx, sprite, x, y);
 
           if (isBridgeDeck) {
             this.ctx.fillStyle = '#361b07';
