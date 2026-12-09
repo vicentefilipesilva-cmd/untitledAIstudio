@@ -252,8 +252,11 @@ export class SpriteManager {
     const image = new Image();
     image.onerror = () => console.error('Unable to load public/assets/citizen-creature-reference.png');
     image.onload = () => {
-      const frame = (column: number, rowY: number) =>
-        this.createNPCReferenceFrame(image, 24 + column * 65, rowY, 50, 51);
+      const frame = (characterName: string, column: number, rowY: number) =>
+        this.applyCharacterArtAccents(
+          this.createNPCReferenceFrame(image, 24 + column * 65, rowY, 50, 51),
+          characterName
+        );
       const mirror = (source: HTMLCanvasElement) => {
         const flipped = this.createCanvas(source.width, source.height);
         flipped.ctx.translate(source.width, 0);
@@ -263,13 +266,13 @@ export class SpriteManager {
       };
       const registerCivilian = (spriteName: string, group: number) => {
         const firstColumn = group * 3;
-        const profile = frame(firstColumn + 2, 128);
+        const profile = frame(spriteName, firstColumn + 2, 128);
         const profileFacesRight = group % 2 === 0;
         const left = profileFacesRight ? mirror(profile) : profile;
         const right = profileFacesRight ? profile : mirror(profile);
         const directions = {
-          down: frame(firstColumn, 128),
-          up: frame(firstColumn + 1, 128),
+          down: frame(spriteName, firstColumn, 128),
+          up: frame(spriteName, firstColumn + 1, 128),
           left,
           right
         };
@@ -285,9 +288,9 @@ export class SpriteManager {
       registerCivilian('npc_civilian', 3);
 
       for (let walkingFrame = 0; walkingFrame < 3; walkingFrame++) {
-        this.sprites[`enemy_bandit_${walkingFrame}`] = frame(walkingFrame, 214);
-        this.sprites[`enemy_wolf_${walkingFrame}`] = frame(walkingFrame, 386);
-        this.sprites[`enemy_boar_${walkingFrame}`] = frame(walkingFrame, 558);
+        this.sprites[`enemy_bandit_${walkingFrame}`] = frame('enemy_bandit', walkingFrame, 214);
+        this.sprites[`enemy_wolf_${walkingFrame}`] = frame('enemy_wolf', walkingFrame, 386);
+        this.sprites[`enemy_boar_${walkingFrame}`] = frame('enemy_boar', walkingFrame, 558);
       }
     };
     image.src = `${import.meta.env.BASE_URL}assets/citizen-creature-reference.png`;
@@ -297,14 +300,17 @@ export class SpriteManager {
     const image = new Image();
     image.onerror = () => console.error('Unable to load public/assets/npc-king-reference.png');
     image.onload = () => {
-      const frame = (column: number, rowY: number) =>
-        this.createNPCReferenceFrame(image, 24 + column * 65, rowY, 50, 51);
+      const frame = (characterName: string, column: number, rowY: number) =>
+        this.applyCharacterArtAccents(
+          this.createNPCReferenceFrame(image, 24 + column * 65, rowY, 50, 51),
+          characterName
+        );
       const registerDirections = (spriteName: string, rowY: number) => {
         const directions = {
-          down: frame(0, rowY),
-          up: frame(4, rowY),
-          left: frame(3, rowY),
-          right: frame(5, rowY)
+          down: frame(spriteName, 0, rowY),
+          up: frame(spriteName, 4, rowY),
+          left: frame(spriteName, 3, rowY),
+          right: frame(spriteName, 5, rowY)
         };
         for (const [direction, sprite] of Object.entries(directions)) {
           this.sprites[`${spriteName}_${direction}`] = sprite;
@@ -317,8 +323,8 @@ export class SpriteManager {
       registerDirections('npc_guard', 299);
 
       for (let walkingFrame = 0; walkingFrame < 3; walkingFrame++) {
-        this.sprites[`enemy_corrupt_knight_${walkingFrame}`] = frame(walkingFrame, 386);
-        this.sprites[`boss_king_${walkingFrame}`] = frame(walkingFrame, 468);
+        this.sprites[`enemy_corrupt_knight_${walkingFrame}`] = frame('enemy_corrupt_knight', walkingFrame, 386);
+        this.sprites[`boss_king_${walkingFrame}`] = frame('boss_king', walkingFrame, 468);
       }
     };
     image.src = `${import.meta.env.BASE_URL}assets/npc-king-reference.png`;
@@ -603,11 +609,85 @@ export class SpriteManager {
       }
       if (name.startsWith('boss_king_')) this.drawRoyalMantleAccents(enlarged.ctx);
       enlarged.ctx.restore();
+      this.applyCharacterArtAccents(enlarged.canvas, name);
       const diagonalFacing = ['down_left', 'down_right', 'up_left', 'up_right']
         .find(facing => name.includes(`_${facing}_`));
       if (diagonalFacing) this.drawDiagonalHeroDetails(enlarged.ctx, diagonalFacing);
       this.sprites[name] = enlarged.canvas;
     }
+  }
+
+  private applyCharacterArtAccents(sprite: HTMLCanvasElement, name: string) {
+    const ctx = sprite.getContext('2d');
+    if (!ctx) throw new Error(`Unable to add character details to ${name}.`);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+
+    if (name.startsWith('npc_guard')) {
+      ctx.fillStyle = '#e9c85d';
+      ctx.fillRect(14, 14, 2, 5);
+      ctx.fillStyle = '#d7e3eb';
+      ctx.fillRect(20, 10, 2, 3);
+    } else if (name.startsWith('npc_blacksmith')) {
+      ctx.fillStyle = '#c9a15f';
+      ctx.fillRect(11, 18, 8, 1);
+      ctx.fillStyle = '#d5dce2';
+      ctx.fillRect(21, 17, 2, 5);
+    } else if (name.startsWith('npc_baker')) {
+      ctx.fillStyle = '#fff2d6';
+      ctx.fillRect(11, 17, 2, 1);
+      ctx.fillRect(18, 20, 1, 2);
+      ctx.fillStyle = '#d9b786';
+      ctx.fillRect(14, 18, 1, 4);
+    } else if (name.startsWith('npc_vintner')) {
+      ctx.fillStyle = '#d7ba55';
+      ctx.fillRect(10, 5, 5, 1);
+      ctx.fillStyle = '#76a45b';
+      ctx.fillRect(18, 17, 2, 1);
+      ctx.fillRect(15, 20, 1, 2);
+    } else if (name.startsWith('npc_merchant')) {
+      ctx.fillStyle = '#e8c66c';
+      ctx.fillRect(11, 15, 1, 5);
+      ctx.fillRect(19, 17, 2, 1);
+    } else if (name.startsWith('npc_oldman')) {
+      ctx.fillStyle = '#eee1c6';
+      ctx.fillRect(12, 12, 5, 1);
+      ctx.fillStyle = '#719253';
+      ctx.fillRect(11, 19, 2, 1);
+    } else if (name.startsWith('npc_')) {
+      ctx.fillStyle = '#ead6ae';
+      ctx.fillRect(12, 17, 2, 1);
+      ctx.fillRect(18, 20, 1, 2);
+    } else if (name.startsWith('enemy_boar')) {
+      ctx.fillStyle = '#f3e5b2';
+      ctx.fillRect(8, 17, 2, 3);
+      ctx.fillRect(22, 17, 2, 3);
+      ctx.fillStyle = '#d9a06a';
+      ctx.fillRect(12, 10, 2, 1);
+    } else if (name.startsWith('enemy_wolf')) {
+      ctx.fillStyle = '#d7dce0';
+      ctx.fillRect(9, 7, 2, 1);
+      ctx.fillRect(21, 7, 2, 1);
+      ctx.fillStyle = '#e7bf57';
+      ctx.fillRect(14, 12, 2, 1);
+    } else if (name.startsWith('enemy_bandit')) {
+      ctx.fillStyle = '#c94c48';
+      ctx.fillRect(12, 9, 7, 1);
+      ctx.fillStyle = '#b98a54';
+      ctx.fillRect(10, 21, 10, 1);
+      ctx.fillStyle = '#e2e8ee';
+      ctx.fillRect(23, 16, 2, 5);
+    } else if (name.startsWith('enemy_corrupt_knight')) {
+      ctx.fillStyle = '#b8c5d0';
+      ctx.fillRect(10, 10, 2, 1);
+      ctx.fillRect(20, 10, 2, 1);
+      ctx.fillStyle = '#b83c61';
+      ctx.fillRect(15, 18, 2, 3);
+    }
+
+    ctx.restore();
+    return sprite;
   }
 
   private drawDiagonalHeroDetails(ctx: CanvasRenderingContext2D, facing: string) {
@@ -1823,7 +1903,8 @@ export class SpriteManager {
       'wall_window', 'door_gothic', 'gothic_stone', 'stained_glass',
       'royal_throne', 'banner', 'carpet', 'vineyard', 'fountain',
       'standing_stone', 'lighthouse', 'market_stall', 'bell_tower',
-      'oak_floor', 'bed', 'bookshelf', 'house_table', 'fence', 'sign', 'anvil'
+      'oak_floor', 'bed', 'bookshelf', 'house_table', 'tree_trunk', 'tree_top',
+      'fence', 'sign', 'anvil'
     ];
 
     for (const [name, source] of Object.entries(this.sprites)) {
@@ -1866,6 +1947,21 @@ export class SpriteManager {
         for (const [x, y] of [[4, 5], [18, 12], [11, 27], [28, 19]]) {
           ctx.fillRect(x, y, 2, 1);
           ctx.fillRect(x + 1, y - 1, 1, 1);
+        }
+      } else if (family === 'tree_trunk') {
+        ctx.fillStyle = this.palette.barkDark;
+        ctx.fillRect(8, 1, 2, 23);
+        ctx.fillRect(14, 4, 1, 18);
+        ctx.fillStyle = this.palette.barkLight;
+        ctx.fillRect(19, 3, 2, 14);
+        ctx.fillRect(17, 19, 5, 2);
+      } else if (family === 'tree_top') {
+        ctx.fillStyle = this.palette.grassDark;
+        for (const [x, y] of [[8, 17], [22, 12], [17, 23]]) ctx.fillRect(x, y, 3, 2);
+        ctx.fillStyle = this.palette.leafHighlight;
+        for (const [x, y] of [[9, 8], [15, 6], [20, 10], [11, 15], [18, 18]]) {
+          ctx.fillRect(x, y, 3, 2);
+          ctx.fillRect(x + 1, y - 1, 2, 1);
         }
       } else if (family === 'dirt') {
         ctx.fillStyle = shadow;

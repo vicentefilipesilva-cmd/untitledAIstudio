@@ -1602,7 +1602,7 @@ export class GameEngine {
           const topSprite = def.topSprite;
           renderQueue.push({
             depth: r * TILE_SIZE + 8,
-            draw: () => spriteManager.draw(this.ctx, topSprite, c * TILE_SIZE, (r - 1) * TILE_SIZE)
+            draw: () => spriteManager.drawMapTile(this.ctx, topSprite, c * TILE_SIZE, (r - 1) * TILE_SIZE)
           });
         }
       }
