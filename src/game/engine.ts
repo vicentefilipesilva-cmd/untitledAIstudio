@@ -1639,17 +1639,31 @@ export class GameEngine {
   }
 
   private renderHUD() {
-    this.ctx.fillStyle = 'rgba(7, 12, 21, 0.9)';
+    const panel = this.ctx.createLinearGradient(0, 2, 0, 32);
+    panel.addColorStop(0, '#26364a');
+    panel.addColorStop(0.18, '#131e2d');
+    panel.addColorStop(1, '#080d16');
+    this.ctx.fillStyle = panel;
     this.ctx.fillRect(2, 2, SCREEN_WIDTH - 4, 30);
-    this.ctx.fillStyle = '#b58c45';
+    this.ctx.fillStyle = '#e0bd72';
     this.ctx.fillRect(2, 2, SCREEN_WIDTH - 4, 1);
-    this.ctx.fillStyle = '#33445b';
+    this.ctx.fillRect(2, 2, 1, 30);
+    this.ctx.fillStyle = '#75572e';
+    this.ctx.fillRect(3, 3, SCREEN_WIDTH - 6, 1);
+    this.ctx.fillStyle = '#43536a';
     this.ctx.fillRect(3, 31, SCREEN_WIDTH - 6, 1);
     this.ctx.fillStyle = '#27364a';
     this.ctx.fillRect(75, 7, 1, 20);
     this.ctx.fillRect(SCREEN_WIDTH - 50, 7, 1, 20);
 
     for (let i = 0; i < this.player.maxHearts; i++) {
+      const slotX = 5 + i * 17;
+      this.ctx.fillStyle = '#0b111c';
+      this.ctx.fillRect(slotX, 6, 16, 20);
+      this.ctx.fillStyle = '#513c32';
+      this.ctx.fillRect(slotX, 6, 16, 1);
+      this.ctx.fillStyle = '#263448';
+      this.ctx.fillRect(slotX, 25, 16, 1);
       const sprite = i < this.player.hearts ? 'hud_heart_full' : 'hud_heart_empty';
       this.ctx.globalAlpha = this.player.hearts === 1 && i === 0 && Math.floor(Date.now() / 180) % 2 === 0 ? 0.4 : 1;
       spriteManager.draw(this.ctx, sprite, 7 + i * 17, 8);
@@ -1657,30 +1671,41 @@ export class GameEngine {
     this.ctx.globalAlpha = 1;
 
     let invX = 82;
-    if (this.player.hasHat && dialogueManager.questState < QUEST_STATE.TALKED_AFTER_SWORD) {
-      spriteManager.draw(this.ctx, 'item_hat', invX, 8);
+    const drawInventorySlot = (sprite: string) => {
+      this.ctx.fillStyle = '#0b111c';
+      this.ctx.fillRect(invX - 2, 6, 18, 20);
+      this.ctx.fillStyle = '#34445a';
+      this.ctx.fillRect(invX - 2, 6, 18, 1);
+      this.ctx.fillStyle = '#1b2a3c';
+      this.ctx.fillRect(invX - 2, 25, 18, 1);
+      spriteManager.draw(this.ctx, sprite, invX, 8);
       invX += 18;
+    };
+    if (this.player.hasHat && dialogueManager.questState < QUEST_STATE.TALKED_AFTER_SWORD) {
+      drawInventorySlot('item_hat');
     }
     if (this.player.hasSword) {
-      spriteManager.draw(this.ctx, this.player.hasWhetstone ? 'item_sword_upgraded' : 'item_sword', invX, 8);
-      invX += 18;
+      drawInventorySlot(this.player.hasWhetstone ? 'item_sword_upgraded' : 'item_sword');
     }
     if (this.player.hasMap) {
-      spriteManager.draw(this.ctx, 'item_map', invX, 8);
-      invX += 18;
+      drawInventorySlot('item_map');
     }
     if (this.player.hasShield) {
-      spriteManager.draw(this.ctx, 'item_shield', invX, 8);
-      invX += 18;
+      drawInventorySlot('item_shield');
     }
     if (this.player.hasFlour && dialogueManager.questState < QUEST_STATE.ORPHAN_FLOUR_RESOLVED) {
-      spriteManager.draw(this.ctx, 'item_flour', invX, 8);
-      invX += 18;
+      drawInventorySlot('item_flour');
     }
     if (this.player.hasRoyalDecree && dialogueManager.questState < QUEST_STATE.HAS_ROYAL_DECREE_PROOF) {
-      spriteManager.draw(this.ctx, 'item_decree', invX, 8);
+      drawInventorySlot('item_decree');
     }
 
+    this.ctx.fillStyle = '#1b1b1a';
+    this.ctx.fillRect(SCREEN_WIDTH - 47, 6, 43, 20);
+    this.ctx.fillStyle = '#80602e';
+    this.ctx.fillRect(SCREEN_WIDTH - 47, 6, 43, 1);
+    this.ctx.fillStyle = '#362a1b';
+    this.ctx.fillRect(SCREEN_WIDTH - 47, 25, 43, 1);
     spriteManager.draw(this.ctx, 'item_coin', SCREEN_WIDTH - 47, 8);
     this.ctx.fillStyle = '#ffe8a3';
     this.ctx.font = 'bold 9px sans-serif';
