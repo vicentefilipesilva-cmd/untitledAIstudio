@@ -1205,9 +1205,20 @@ export class GameEngine {
         this.ctx.fillRect(x, y, particle.size + 1, particle.size);
         this.ctx.fillStyle = '#e8d39b';
         this.ctx.fillRect(x + 1, y, 1, particle.size);
-      } else if (particle.type === 'spark') {
-        this.ctx.fillRect(x - 1, y, particle.size + 2, 1);
-        this.ctx.fillRect(x, y - 1, 1, particle.size + 2);
+      } else if (particle.type === 'firefly' || particle.type === 'spark') {
+        const radius = particle.type === 'firefly' ? 5 : Math.max(2, particle.size + 1);
+        const glow = this.ctx.createRadialGradient(x, y, 0, x, y, radius);
+        glow.addColorStop(0, particle.color);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        this.ctx.fillStyle = glow;
+        this.ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        this.ctx.fillStyle = particle.color;
+        if (particle.type === 'spark') {
+          this.ctx.fillRect(x - 1, y, particle.size + 2, 1);
+          this.ctx.fillRect(x, y - 1, 1, particle.size + 2);
+        } else {
+          this.ctx.fillRect(x, y, particle.size, particle.size);
+        }
       } else {
         this.ctx.fillRect(x, y, particle.size, particle.size);
       }
