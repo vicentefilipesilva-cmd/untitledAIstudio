@@ -426,13 +426,16 @@ export const WORLD_MAPS: Record<string, MapData> = {
         targetMap: 'orleans',
         targetX: 1 * 16 + 4,
         targetY: 5 * 16 + 4,
-        targetFacing: 3
+        targetFacing: 3,
+        condition: 'rivalDuelOne',
+        lockMessage: 'Sir Étienne is waiting on the bridge. Prove your courage in the duel before entering Orléans.'
       }
     ],
     npcs: [],
     enemies: [
       { type: 'bandit', x: 4 * 16, y: 3 * 16, patrolAxis: 'x', patrolMin: 3 * 16, patrolMax: 6 * 16 },
-      { type: 'wolf', x: 15 * 16, y: 3 * 16, patrolAxis: 'y', patrolMin: 2 * 16, patrolMax: 5 * 16 }
+      { type: 'wolf', x: 15 * 16, y: 3 * 16, patrolAxis: 'y', patrolMin: 2 * 16, patrolMax: 5 * 16 },
+      { type: 'corrupt_knight', x: 6 * 16, y: 18 * 16, isQuestTarget: 'rival_duel_1', neutralUntilProvoked: true }
     ],
     signText: "Route 2: Grand stone bridge crossing toward Orléans.\n▶ East: Orléans | ▼ South: Val-de-Loire."
   },
@@ -524,13 +527,16 @@ export const WORLD_MAPS: Record<string, MapData> = {
         targetMap: 'tours',
         targetX: 18 * 16 - 4,
         targetY: 5 * 16 + 4,
-        targetFacing: 2
+        targetFacing: 2,
+        condition: 'rivalDuelTwo',
+        lockMessage: 'Sir Étienne bars the pass. Finish your second duel before continuing to Tours.'
       }
     ],
     npcs: [],
     enemies: [
       { type: 'wolf', x: 5 * 16, y: 2 * 16, patrolAxis: 'x', patrolMin: 3 * 16, patrolMax: 7 * 16 },
-      { type: 'corrupt_knight', x: 14 * 16, y: 8 * 16, patrolAxis: 'y', patrolMin: 7 * 16, patrolMax: 10 * 16 }
+      { type: 'corrupt_knight', x: 14 * 16, y: 8 * 16, patrolAxis: 'y', patrolMin: 7 * 16, patrolMax: 10 * 16 },
+      { type: 'corrupt_knight', x: 6 * 16, y: 18 * 16, isQuestTarget: 'rival_duel_2', neutralUntilProvoked: true }
     ],
     signText: "Route 4: Mountain trail through the hills.\n◀ West: Tours | ▼ South: Orléans."
   },
@@ -720,13 +726,16 @@ export const WORLD_MAPS: Record<string, MapData> = {
         targetMap: 'capital',
         targetX: 9 * 16 + 4,
         targetY: 12 * 16,
-        targetFacing: 1
+        targetFacing: 1,
+        condition: 'rivalDuelThree',
+        lockMessage: 'Sir Étienne has one final challenge before the castle gates can open.'
       }
     ],
     npcs: [],
     enemies: [
       { type: 'corrupt_knight', x: 5 * 16, y: 5 * 16, patrolAxis: 'x', patrolMin: 3 * 16, patrolMax: 7 * 16 },
-      { type: 'corrupt_knight', x: 15 * 16, y: 7 * 16, patrolAxis: 'x', patrolMin: 13 * 16, patrolMax: 17 * 16 }
+      { type: 'corrupt_knight', x: 15 * 16, y: 7 * 16, patrolAxis: 'x', patrolMin: 13 * 16, patrolMax: 17 * 16 },
+      { type: 'corrupt_knight', x: 6 * 16, y: 18 * 16, isQuestTarget: 'rival_duel_3', neutralUntilProvoked: true }
     ],
     signText: "Le Chemin Royal: Broad paved highway leading directly to Le Château Noir.\n▲ North: Le Château Noir | ▼ South: Dijon."
   },
@@ -808,6 +817,14 @@ export const WORLD_MAPS: Record<string, MapData> = {
     { id: 'vintner', name: 'Marc le Vigneron', sprite: 'npc_vintner', x: 5 * 16, y: 4 * 16, facing: 3 }
   ]),
 };
+
+export const isMapPositionInBounds = (
+  map: Pick<MapData, 'width' | 'height'>,
+  x: number,
+  y: number
+) => Number.isFinite(x) && Number.isFinite(y) &&
+  x >= 0 && y >= 0 &&
+  x < map.width * TILE_SIZE && y < map.height * TILE_SIZE;
 
 const EXPANSION_MARGIN = 6;
 export const WORLD_MAP_OFFSET = EXPANSION_MARGIN * 16;
@@ -1166,6 +1183,28 @@ const createLabyrinthRoute = (map: MapData) => {
     enemy.patrolMin = (x - 1) * TILE_SIZE;
     enemy.patrolMax = (x + 1) * TILE_SIZE;
   });
+
+  if (map.id === 'route1' || map.id === 'route2') {
+    const riverRows = map.id === 'route2' ? [8, 9] : [8];
+    for (const row of riverRows) {
+      for (let x = 2; x < width - 2; x++) grid[row][x] = 'W';
+      for (let x = 8; x <= 11; x++) {
+        grid[row][x] = x === 8 || x === 11 ? 'C' : 'D';
+      }
+    }
+  }
+
+  if (map.id === 'route4') {
+    for (const x of [14, 30]) grid[12][x] = 'Z';
+    for (let x = 16; x <= 23; x++) grid[15][x] = 'C';
+  }
+
+  if (map.id === 'route5') {
+    for (let y = 12; y <= 18; y++) {
+      if (y !== 15) grid[y][14] = 'G';
+      grid[y][30] = 'G';
+    }
+  }
 
   map.width = width;
   map.height = height;

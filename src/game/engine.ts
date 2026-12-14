@@ -7,8 +7,9 @@ import { BestiaryDefeats, Bounds, CityStoryQuestId, Direction, DIR_DOWN, DIR_LEF
 import { audioManager } from './audio';
 import { dialogueManager } from './dialogue';
 import { BossKing, Enemy, NearbyInteractable, NPC, Pickup, Player, PlayerInventory } from './entities';
-import { isExpandedWorldMap, TILE_DEFS, WORLD_MAP_OFFSET, WORLD_MAPS } from './maps';
+import { isExpandedWorldMap, isMapPositionInBounds, TILE_DEFS, WORLD_MAP_OFFSET, WORLD_MAPS } from './maps';
 import { completePuzzle, getPuzzleProgress, sealPuzzleBarriers } from './puzzles';
+import { getRivalDuelNumberFromTarget, isNextRivalDuel } from './rival';
 import { spriteManager } from './sprites';
 
 const CANVAS_RENDER_SCALE = 2;
@@ -37,6 +38,7 @@ interface GameSaveData {
   puzzleProgress?: Record<string, Record<string, PuzzleProgress>>;
   sideQuestProgress?: Record<string, SideQuestProgress>;
   cityStoryQuestProgress?: Record<CityStoryQuestId, 'active' | 'ready' | 'completed'>;
+  rivalDuelsCompleted?: number;
   discoveredQuestIds?: string[];
   bestiaryDefeats?: BestiaryDefeats;
 }
@@ -53,10 +55,8 @@ const isGameSaveData = (value: unknown): value is GameSaveData => {
     'hasFlour', 'hasWineBarrel', 'hasRoyalDecree', 'playerHasIronOre'
   ];
 
-  return typeof data.x === 'number' && Number.isFinite(data.x) &&
-    typeof data.y === 'number' && Number.isFinite(data.y) &&
-    data.x >= 0 && data.x < map.width * TILE_SIZE &&
-    data.y >= 0 && data.y < map.height * TILE_SIZE &&
+  return typeof data.x === 'number' && typeof data.y === 'number' &&
+    isMapPositionInBounds(map, data.x, data.y) &&
     (data.facing === DIR_DOWN || data.facing === DIR_UP ||
       data.facing === DIR_LEFT || data.facing === DIR_RIGHT) &&
     (data.worldMapVersion === undefined || data.worldMapVersion === SAVE_WORLD_VERSION) &&
@@ -71,6 +71,7 @@ const isGameSaveData = (value: unknown): value is GameSaveData => {
     dialogueManager.isValidCityStoryQuestProgress(data.cityStoryQuestProgress) &&
     dialogueManager.isValidDiscoveredQuestIds(data.discoveredQuestIds) &&
     dialogueManager.isValidBestiaryDefeats(data.bestiaryDefeats) &&
+    dialogueManager.isValidRivalDuelsCompleted(data.rivalDuelsCompleted) &&
     isSavedPuzzleProgress(data.puzzleProgress);
 };
 
@@ -533,7 +534,13 @@ export class GameEngine {
     this.player.checkpointFacing = targetFacing;
 
     this.npcs = (mapData.npcs || []).map(d => new NPC(d));
-    this.enemies = (mapData.enemies || []).map(d => new Enemy(d));
+    this.enemies = (mapData.enemies || [])
+      .filter(enemy => {
+        const duelNumber = getRivalDuelNumberFromTarget(enemy.isQuestTarget);
+        return duelNumber === null || isNextRivalDuel(dialogueManager.rivalDuelsCompleted, duelNumber);
+      })
+      .map(d => new Enemy(d));
+    dialogueManager.beginRivalDuel(mapId);
     this.pickups = [];
 
     if (mapId === 'capital' && !this.bossActive && dialogueManager.questState < QUEST_STATE.VICTORY_LIBERATION) {
@@ -670,6 +677,17 @@ export class GameEngine {
             ]);
             return;
           }
+        } else if (exit.condition === 'rivalDuelOne' || exit.condition === 'rivalDuelTwo' ||
+          exit.condition === 'rivalDuelThree') {
+          const requiredDuels = exit.condition === 'rivalDuelOne' ? 1
+            : exit.condition === 'rivalDuelTwo' ? 2 : 3;
+          if (dialogueManager.rivalDuelsCompleted < requiredDuels) {
+            pushBack();
+            dialogueManager.startDialogue([
+              { speaker: 'Sir Étienne', text: exit.lockMessage || 'The rival’s duel still stands between you and the road ahead.' }
+            ]);
+            return;
+          }
         }
 
         this.changeMapWithTransition(exit.targetMap, exit.targetX, exit.targetY, exit.targetFacing);
@@ -778,6 +796,19 @@ export class GameEngine {
           const item = cityQuestId === 'orleans-ledger' ? 'the civic ledger' : 'the chapel archive key';
           dialogueManager.startDialogue([{ speaker: 'Young Hero', text: `I recovered ${item}. I should return it to its rightful keeper.` }]);
           audioManager.playItemGet();
+          this.autoSave();
+        }
+        const rivalDuelNumber = getRivalDuelNumberFromTarget(enemy.isQuestTarget);
+        if (rivalDuelNumber && dialogueManager.completeRivalDuel(rivalDuelNumber)) {
+          const victoryText = dialogueManager.getRivalDuelVictoryText(rivalDuelNumber);
+          if (victoryText) {
+            dialogueManager.startDialogue([{
+              speaker: 'Sir Étienne',
+              text: victoryText,
+              speakerSprite: 'npc_guard'
+            }]);
+          }
+          audioManager.playQuestDone();
           this.autoSave();
         }
       }
@@ -1023,6 +1054,7 @@ export class GameEngine {
         questState: dialogueManager.questState,
         sideQuestProgress: dialogueManager.sideQuestProgress,
         cityStoryQuestProgress: dialogueManager.cityStoryQuestProgress,
+        rivalDuelsCompleted: dialogueManager.rivalDuelsCompleted,
         discoveredQuestIds: dialogueManager.discoveredQuestIds,
         bestiaryDefeats: dialogueManager.bestiaryDefeats,
         playerHasIronOre: window.playerHasIronOre,
@@ -1078,6 +1110,7 @@ export class GameEngine {
       dialogueManager.questState = data.questState ?? QUEST_STATE.NOT_STARTED;
       dialogueManager.sideQuestProgress = data.sideQuestProgress ?? {};
       dialogueManager.cityStoryQuestProgress = data.cityStoryQuestProgress ?? {};
+      dialogueManager.rivalDuelsCompleted = data.rivalDuelsCompleted ?? 0;
       dialogueManager.discoveredQuestIds = data.discoveredQuestIds ?? [];
       dialogueManager.bestiaryDefeats = data.bestiaryDefeats ?? {};
       dialogueManager.syncQuestLog();

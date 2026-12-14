@@ -6,18 +6,9 @@
 import { Bounds, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP, Direction, DoorData, EnemyData, MapData, NPCData, Point, TILE_SIZE } from '../types/game';
 import { audioManager } from './audio';
 import { TILE_DEFS, WORLD_MAP_OFFSET } from './maps';
+import { directionToAnimationFacing, getFacingSelection, MovementFacing } from './movement';
 import { completePuzzle, getPuzzleProgress } from './puzzles';
 import { spriteManager } from './sprites';
-
-type SpriteFacing =
-  | 'down'
-  | 'up'
-  | 'left'
-  | 'right'
-  | 'down_left'
-  | 'down_right'
-  | 'up_left'
-  | 'up_right';
 
 function drawHitSparks(ctx: CanvasRenderingContext2D, x: number, y: number, timer: number, duration: number) {
   const elapsed = duration - timer;
@@ -99,7 +90,8 @@ export class Player extends Entity {
   public spriteOffset = { x: -10, y: -22 };
   public baseSpeed = 1.4;
   public facing: Direction = DIR_DOWN;
-  public visualFacing: SpriteFacing = 'down';
+  public visualFacing: MovementFacing = 'down';
+  public movementFacing: MovementFacing = 'down';
   public walkAnimTimer = 0;
   public walkFrame = 0;
   public isMoving = false;
@@ -127,7 +119,7 @@ export class Player extends Entity {
   public dashCooldown = 0;
   public dashDx = 0;
   public dashDy = 0;
-  public afterimages: { x: number; y: number; facing: SpriteFacing; alpha: number }[] = [];
+  public afterimages: { x: number; y: number; facing: MovementFacing; alpha: number }[] = [];
 
   // GBA Charged Spin Attack
   public isSpinning = false;
@@ -185,13 +177,11 @@ export class Player extends Entity {
   /** Idle / walk / dash sprite that always reflects equipped sword & shield. */
   public setFacing(facing: Direction) {
     this.facing = facing;
-    if (facing === DIR_DOWN) this.visualFacing = 'down';
-    else if (facing === DIR_UP) this.visualFacing = 'up';
-    else if (facing === DIR_LEFT) this.visualFacing = 'left';
-    else this.visualFacing = 'right';
+    this.visualFacing = directionToAnimationFacing(facing);
+    this.movementFacing = this.visualFacing;
   }
 
-  public getEquippedBodySprite(facing: SpriteFacing = this.visualFacing, frame = 0): string {
+  public getEquippedBodySprite(facing: MovementFacing = this.visualFacing, frame = 0): string {
     const fi = Math.max(0, Math.min(2, frame));
     if (this.hasSword && this.hasShield) return `player_equipped_${facing}_${fi}`;
     if (this.hasSword) return `player_sword_${facing}_${fi}`;
@@ -295,19 +285,10 @@ export class Player extends Entity {
       let speed = this.isBlocking ? this.baseSpeed * 0.5 : this.baseSpeed;
       if (dx !== 0 && dy !== 0) speed /= Math.SQRT2;
 
-      if (dy > 0) {
-        this.visualFacing = dx > 0 ? 'down_right' : dx < 0 ? 'down_left' : 'down';
-      } else if (dy < 0) {
-        this.visualFacing = dx > 0 ? 'up_right' : dx < 0 ? 'up_left' : 'up';
-      } else {
-        this.visualFacing = dx > 0 ? 'right' : 'left';
-      }
-
-      if (Math.abs(dx) > Math.abs(dy)) {
-        this.facing = dx > 0 ? DIR_RIGHT : DIR_LEFT;
-      } else {
-        this.facing = dy > 0 ? DIR_DOWN : DIR_UP;
-      }
+      const facing = getFacingSelection(dx, dy);
+      this.movementFacing = facing.movement;
+      this.facing = facing.animation;
+      this.visualFacing = directionToAnimationFacing(facing.animation);
 
       this.moveWithCollision(dx * speed, dy * speed, mapData, onPuzzleChanged);
 
@@ -327,7 +308,7 @@ export class Player extends Entity {
   public triggerDash(onDust?: (x: number, y: number) => void) {
     if (this.dashCooldown > 0 || this.isDead || this.isAttacking || this.isSpinning) return;
 
-    const directions: Record<SpriteFacing, Point> = {
+    const directions: Record<MovementFacing, Point> = {
       down: { x: 0, y: 1 },
       up: { x: 0, y: -1 },
       left: { x: -1, y: 0 },
@@ -337,7 +318,7 @@ export class Player extends Entity {
       up_left: { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
       up_right: { x: Math.SQRT1_2, y: -Math.SQRT1_2 }
     };
-    const { x: dx, y: dy } = directions[this.visualFacing];
+    const { x: dx, y: dy } = directions[this.movementFacing];
 
     this.dashDx = dx;
     this.dashDy = dy;
@@ -894,7 +875,10 @@ export class Enemy extends Entity {
     const dy = Math.floor(this.y - 20);
     spriteManager.drawShadow(ctx, this.x + 8, this.y + 14, 12);
 
-    spriteManager.draw(ctx, `enemy_${this.type}_${this.animFrame}`, dx, dy);
+    const spriteName = this.isQuestTarget?.startsWith('rival_duel_')
+      ? `enemy_rival_knight_${this.animFrame}`
+      : `enemy_${this.type}_${this.animFrame}`;
+    spriteManager.draw(ctx, spriteName, dx, dy);
     if (this.hurtTimer > 0) drawHitSparks(ctx, this.x + 7, this.y + 1, this.hurtTimer, 12);
 
     // Health bar above enemy

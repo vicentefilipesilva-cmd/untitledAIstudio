@@ -110,6 +110,7 @@ export default function App() {
         <nav className="flex items-center gap-2 sm:gap-3 text-xs">
           <button
             onClick={toggleMusic}
+            aria-pressed={musicOn}
             className={`px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 font-medium whitespace-nowrap ${
               musicOn
                 ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
@@ -122,6 +123,7 @@ export default function App() {
 
           <button
             onClick={toggleFilter}
+            aria-pressed={scanlinesActive}
             className={`px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 font-medium whitespace-nowrap ${
               scanlinesActive
                 ? 'bg-indigo-950/40 text-indigo-300 border-indigo-800/80 hover:bg-indigo-900/60'
@@ -134,18 +136,20 @@ export default function App() {
 
           <button
             onClick={toggleJournal}
+            title="Open journal (J or Tab)"
             className="px-3 py-1.5 rounded-lg bg-amber-950/40 text-amber-300 border border-amber-800/80 hover:bg-amber-900/60 transition-colors flex items-center gap-1.5 font-medium whitespace-nowrap"
           >
             <span>📜</span>
-            <span>Journal (SELECT)</span>
+            <span>Journal (J)</span>
           </button>
 
           <button
             onClick={toggleMap}
+            title="Open map (M)"
             className="px-3 py-1.5 rounded-lg bg-blue-950/40 text-blue-300 border border-blue-800/80 hover:bg-blue-900/60 transition-colors flex items-center gap-1.5 font-medium whitespace-nowrap"
           >
             <span>🗺️</span>
-            <span>Map (START)</span>
+            <span>Map (M)</span>
           </button>
         </nav>
 

@@ -324,6 +324,7 @@ export class SpriteManager {
 
       for (let walkingFrame = 0; walkingFrame < 3; walkingFrame++) {
         this.sprites[`enemy_corrupt_knight_${walkingFrame}`] = frame('enemy_corrupt_knight', walkingFrame, 386);
+        this.sprites[`enemy_rival_knight_${walkingFrame}`] = frame('enemy_rival_knight', walkingFrame, 386);
         this.sprites[`boss_king_${walkingFrame}`] = frame('boss_king', walkingFrame, 468);
       }
     };
@@ -607,6 +608,9 @@ export class SpriteManager {
       if (name.startsWith('enemy_corrupt_knight_')) {
         this.drawCorruptKnightAccents(enlarged.ctx);
       }
+      if (name.startsWith('enemy_rival_knight_')) {
+        this.drawRivalKnightAccents(enlarged.ctx);
+      }
       if (name.startsWith('boss_king_')) this.drawRoyalMantleAccents(enlarged.ctx);
       enlarged.ctx.restore();
       this.applyCharacterArtAccents(enlarged.canvas, name);
@@ -684,6 +688,13 @@ export class SpriteManager {
       ctx.fillRect(20, 10, 2, 1);
       ctx.fillStyle = '#b83c61';
       ctx.fillRect(15, 18, 2, 3);
+    } else if (name.startsWith('enemy_rival_knight')) {
+      ctx.fillStyle = '#d7e4ea';
+      ctx.fillRect(10, 10, 2, 1);
+      ctx.fillRect(20, 10, 2, 1);
+      ctx.fillStyle = '#d4ad55';
+      ctx.fillRect(9, 15, 2, 3);
+      ctx.fillRect(21, 15, 2, 3);
     }
 
     ctx.restore();
@@ -753,6 +764,21 @@ export class SpriteManager {
     ctx.fillStyle = '#b83c61';
     ctx.fillRect(4, 13, 2, 2);
     ctx.fillRect(18, 13, 2, 2);
+  }
+
+  private drawRivalKnightAccents(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = '#203b58';
+    ctx.fillRect(3, 2, 3, 4);
+    ctx.fillRect(18, 2, 3, 4);
+    ctx.fillStyle = '#d8b65b';
+    ctx.fillRect(4, 3, 1, 3);
+    ctx.fillRect(19, 3, 1, 3);
+    ctx.fillStyle = '#547994';
+    ctx.fillRect(4, 12, 4, 5);
+    ctx.fillRect(16, 12, 4, 5);
+    ctx.fillStyle = '#d8b65b';
+    ctx.fillRect(6, 12, 1, 4);
+    ctx.fillRect(17, 12, 1, 4);
   }
 
   private drawRoyalMantleAccents(ctx: CanvasRenderingContext2D) {
@@ -2451,9 +2477,12 @@ export class SpriteManager {
     // Corrupt Knight Enemy
     this.sprites['enemy_corrupt_knight_0'] = this.sprites['npc_guard'];
     this.sprites['enemy_corrupt_knight_1'] = this.sprites['npc_guard'];
+    this.sprites['enemy_rival_knight_0'] = this.sprites['npc_guard'];
+    this.sprites['enemy_rival_knight_1'] = this.sprites['npc_guard'];
     for (const type of ['boar', 'wolf', 'bandit', 'corrupt_knight']) {
       this.sprites[`enemy_${type}_2`] = this.makeStrideFrame(this.sprites[`enemy_${type}_0`]);
     }
+    this.sprites['enemy_rival_knight_2'] = this.makeStrideFrame(this.sprites['enemy_rival_knight_0']);
   }
 
   // 7. Boss King Raymond IV

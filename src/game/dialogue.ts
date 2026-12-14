@@ -6,6 +6,12 @@
 import { BestiaryDefeats, CityStoryQuestId, CityStoryQuestStatus, DialoguePage, EnemyType, QUEST_STATE, QuestLogItem, QuestStateType, SideQuestProgress } from '../types/game';
 import { audioManager } from './audio';
 import { NearbyInteractable, Player } from './entities';
+import {
+  getRivalDuelNumberForMap,
+  isNextRivalDuel,
+  isValidRivalDuelProgress,
+  RIVAL_DUEL_COUNT
+} from './rival';
 import { spriteManager } from './sprites';
 
 interface SideQuestDefinition {
@@ -101,10 +107,23 @@ const CITY_STORY_QUESTS: Array<{
   }
 ];
 
+const RIVAL_DUEL_CHALLENGES = [
+  'I am Sir Étienne. The Crown taught me that strength earns obedience; your choices suggest otherwise. Show me what Wind-Cleaver means in a true knight’s hands.',
+  'You returned Orléans’s ledger, yet still carry a blade. I once believed the king’s law was justice. Prove that your cause protects people rather than merely replacing one sword with another.',
+  'The castle lies ahead. I can no longer defend Raymond’s cruelty. One last duel—not for the Crown, but to learn whether I can stand beside the people I failed.'
+];
+
+const RIVAL_DUEL_VICTORIES = [
+  'I yield. You fight with restraint, not vanity. I will meet you again when the road tests your convictions.',
+  'You have beaten me again, and the ledger has opened my eyes. I will not stand between you and Tours.',
+  'I yield, and with it my service to Raymond. When you face him, I will stand with the people. May your blade remain a shield, never a throne.'
+];
+
 export class DialogueSystem {
   public questState: QuestStateType = QUEST_STATE.NOT_STARTED;
   public sideQuestProgress: Record<string, SideQuestProgress> = {};
   public cityStoryQuestProgress: Partial<Record<CityStoryQuestId, CityStoryQuestStatus>> = {};
+  public rivalDuelsCompleted = 0;
   public discoveredQuestIds: string[] = [];
   public bestiaryDefeats: BestiaryDefeats = {};
   public isOpen = false;
@@ -195,6 +214,17 @@ export class DialogueSystem {
       status: 'available',
       objective: 'Speak with the scholar in the chapel.',
       giver: 'Tours chapel scholar'
+    },
+    {
+      id: 'rival-knight',
+      title: 'A Rival in Arms',
+      act: 'Act II',
+      location: 'The royal roads',
+      description: 'Face Sir Étienne in three fair duels and challenge his belief that strength serves the Crown alone.',
+      completed: false,
+      status: 'locked',
+      objective: 'A knight has challenged your ideals. Meet him on the road.',
+      giver: 'Sir Étienne, rival knight'
     },
     {
       id: 'whispering-woods-cache',
@@ -347,6 +377,16 @@ export class DialogueSystem {
               : `Speak with ${cityQuest.npcId === 'orleans_citizen' ? 'the city representative' : 'the chapel scholar'} to begin.`;
         return;
       }
+      if (quest.id === 'rival-knight') {
+        const discovered = this.discoveredQuestIds.includes(quest.id);
+        quest.discovered = discovered;
+        quest.completed = this.rivalDuelsCompleted >= RIVAL_DUEL_COUNT;
+        quest.status = !discovered ? 'locked' : quest.completed ? 'completed' : 'active';
+        quest.objective = quest.completed
+          ? 'Sir Étienne has chosen to defend the people beside you.'
+          : `Complete the rival’s three duels (${this.rivalDuelsCompleted}/${RIVAL_DUEL_COUNT}).`;
+        return;
+      }
       const definition = SIDE_QUESTS.find(entry => entry.id === quest.id);
       if (!definition) return;
       const progress = this.sideQuestProgress[quest.id];
@@ -415,8 +455,36 @@ export class DialogueSystem {
     return true;
   }
 
+  public beginRivalDuel(mapId: string) {
+    const duelNumber = getRivalDuelNumberForMap(mapId);
+    if (!duelNumber || !isNextRivalDuel(this.rivalDuelsCompleted, duelNumber)) return false;
+    this.discoverQuest('rival-knight');
+    this.startDialogue([{
+      speaker: 'Sir Étienne',
+      text: RIVAL_DUEL_CHALLENGES[duelNumber - 1],
+      speakerSprite: 'npc_guard'
+    }]);
+    return true;
+  }
+
+  public completeRivalDuel(duelNumber: number) {
+    if (!isNextRivalDuel(this.rivalDuelsCompleted, duelNumber)) return false;
+    this.rivalDuelsCompleted = duelNumber;
+    this.syncQuestLog();
+    return true;
+  }
+
+  public getRivalDuelVictoryText(duelNumber: number) {
+    return RIVAL_DUEL_VICTORIES[duelNumber - 1] || null;
+  }
+
+  public isValidRivalDuelsCompleted(value: unknown): value is number | undefined {
+    return value === undefined || isValidRivalDuelProgress(value);
+  }
+
   public resetJournalProgress() {
     this.cityStoryQuestProgress = {};
+    this.rivalDuelsCompleted = 0;
     this.discoveredQuestIds = [];
     this.bestiaryDefeats = {};
     this.syncQuestLog();

@@ -63,12 +63,17 @@ export const MapBlueprintModal: React.FC<MapBlueprintModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
-      <div className="relative w-full max-w-4xl bg-slate-900 border-2 border-amber-700/70 rounded-xl shadow-2xl p-5 text-slate-200 flex flex-col max-h-[90vh]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="map-title"
+        className="relative w-full max-w-4xl bg-slate-900 border-2 border-amber-700/70 rounded-xl shadow-2xl p-5 text-slate-200 flex flex-col max-h-[90vh]"
+      >
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
           <div className="flex items-center gap-2">
             <span className="text-xl" aria-hidden="true">🗺️</span>
             <div>
-              <h2 className="text-base font-bold text-amber-300 tracking-wide">
+              <h2 id="map-title" className="text-base font-bold text-amber-300 tracking-wide">
                 {hasMap ? "The Wayfarer's Map" : 'No Map Yet'}
               </h2>
               <p className="text-[11px] text-slate-400">
