@@ -7,7 +7,7 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/maps.test.ts tests/movement.test.ts",
+    "test": "tsx --test tests/maps.test.ts tests/movement.test.ts tests/effects.test.ts",
     "clean": "node -e \"for (const path of ['dist', 'server.js']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },

@@ -7,6 +7,7 @@ import { BestiaryDefeats, Bounds, CityStoryQuestId, Direction, DIR_DOWN, DIR_LEF
 import { audioManager } from './audio';
 import { dialogueManager } from './dialogue';
 import { BossKing, Enemy, NearbyInteractable, NPC, Pickup, Player, PlayerInventory } from './entities';
+import { addParticleWithinBudget, removeAmbientParticles, type GameParticle } from './effects';
 import { isExpandedWorldMap, isMapPositionInBounds, TILE_DEFS, WORLD_MAP_OFFSET, WORLD_MAPS } from './maps';
 import { completePuzzle, getPuzzleProgress, sealPuzzleBarriers } from './puzzles';
 import { getRivalDuelNumberFromTarget, isNextRivalDuel } from './rival';
@@ -149,13 +150,19 @@ export class GameEngine {
   };
 
   // GBA Visual Effects & Polish
-  public particles: { x: number; y: number; vx: number; vy: number; color: string; size: number; life: number; maxLife: number; type?: string }[] = [];
+  public particles: GameParticle[] = [];
   public damageTexts: { x: number; y: number; text: string; color: string; life: number; maxLife: number; vy: number }[] = [];
   public screenShake = 0;
   public hitStop = 0;
   private ambientTimer = 0;
   private atmosphereTimer = 0;
   private fogTimer = 0;
+  private prefersReducedMotion = false;
+  private reducedMotionQuery: MediaQueryList | null = null;
+  private readonly handleReducedMotionChange = (event: MediaQueryListEvent) => {
+    this.prefersReducedMotion = event.matches;
+    if (event.matches) this.particles = removeAmbientParticles(this.particles);
+  };
 
   private isBooted = false;
   private kingConfrontationTimer: number | null = null;
@@ -192,6 +199,11 @@ export class GameEngine {
       this.loadMap('village', 8 * 16 + WORLD_MAP_OFFSET, 7 * 16 + WORLD_MAP_OFFSET, DIR_DOWN);
     }
     this.isBooted = true;
+    if (typeof window.matchMedia === 'function') {
+      this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.prefersReducedMotion = this.reducedMotionQuery.matches;
+      this.reducedMotionQuery.addEventListener('change', this.handleReducedMotionChange);
+    }
   }
 
   public spawnDamageText(x: number, y: number, text: string, color = '#facc15') {
@@ -210,7 +222,7 @@ export class GameEngine {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 0.5 + Math.random() * 1.5;
-      this.particles.push({
+      addParticleWithinBudget(this.particles, {
         x,
         y,
         vx: Math.cos(angle) * speed,
@@ -852,6 +864,14 @@ export class GameEngine {
     this.screenShake *= 0.82;
     if (this.screenShake < 0.1) this.screenShake = 0;
 
+    if (this.prefersReducedMotion) {
+      this.ambientTimer = 0;
+      this.atmosphereTimer = 0;
+      this.fogTimer = 0;
+      this.screenShake = 0;
+      return;
+    }
+
     if (this.currentMapId === 'forest' || this.currentMapId === 'village') {
       if (this.ambientTimer > 0) {
         this.ambientTimer--;
@@ -859,7 +879,7 @@ export class GameEngine {
         this.ambientTimer = 45 + Math.floor(Math.random() * 90);
         const x = this.camera.x + Math.random() * SCREEN_WIDTH;
         const y = this.camera.y + Math.random() * SCREEN_HEIGHT;
-        this.particles.push({
+        addParticleWithinBudget(this.particles, {
           x, y, vx: 0, vy: -0.12, color: '#b8f29b',
           size: 1, life: 36, maxLife: 36, type: 'firefly'
         });
@@ -871,7 +891,7 @@ export class GameEngine {
       this.atmosphereTimer--;
     } else if (woodedRoute) {
       this.atmosphereTimer = 14 + Math.floor(Math.random() * 18);
-      this.particles.push({
+      addParticleWithinBudget(this.particles, {
         x: this.camera.x + Math.random() * SCREEN_WIDTH,
         y: this.camera.y + Math.random() * SCREEN_HEIGHT * 0.75,
         vx: -0.3 + Math.random() * 0.6,
@@ -880,7 +900,7 @@ export class GameEngine {
         size: 2,
         life: 100,
         maxLife: 100,
-        type: 'leaf'
+        type: 'ambient-leaf'
       });
     }
 
@@ -888,7 +908,7 @@ export class GameEngine {
       this.fogTimer--;
     } else if (woodedRoute) {
       this.fogTimer = 115 + Math.floor(Math.random() * 100);
-      this.particles.push({
+      addParticleWithinBudget(this.particles, {
         x: this.camera.x + (Math.random() < 0.5 ? 12 : SCREEN_WIDTH - 12),
         y: this.camera.y + 38 + Math.random() * (SCREEN_HEIGHT - 76),
         vx: Math.random() < 0.5 ? 0.08 : -0.08,
@@ -902,7 +922,7 @@ export class GameEngine {
     }
 
     if (this.currentMapId.includes('_') && Math.random() < 0.04) {
-      this.particles.push({
+      addParticleWithinBudget(this.particles, {
         x: this.camera.x + Math.random() * SCREEN_WIDTH,
         y: this.camera.y + Math.random() * SCREEN_HEIGHT,
         vx: -0.08 + Math.random() * 0.16,
@@ -911,7 +931,7 @@ export class GameEngine {
         size: 1,
         life: 80,
         maxLife: 80,
-        type: 'dust'
+        type: 'ambient-dust'
       });
     }
   }
@@ -1234,7 +1254,7 @@ export class GameEngine {
         this.ctx.beginPath();
         this.ctx.arc(x, y, particle.size, 0, Math.PI * 2);
         this.ctx.fill();
-      } else if (particle.type === 'leaf') {
+      } else if (particle.type === 'leaf' || particle.type === 'ambient-leaf') {
         this.ctx.fillRect(x, y, particle.size + 1, particle.size);
         this.ctx.fillStyle = '#e8d39b';
         this.ctx.fillRect(x + 1, y, 1, particle.size);
@@ -1844,6 +1864,10 @@ export class GameEngine {
 
   public stop() {
     this.clearKingConfrontationTimer();
+    if (this.reducedMotionQuery) {
+      this.reducedMotionQuery.removeEventListener('change', this.handleReducedMotionChange);
+      this.reducedMotionQuery = null;
+    }
     if (this.enemyDropListener) {
       window.removeEventListener('enemyDrop', this.enemyDropListener);
       this.enemyDropListener = null;
