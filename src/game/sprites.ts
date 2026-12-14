@@ -489,11 +489,26 @@ export class SpriteManager {
     );
     const drawWidth = image.naturalWidth * scale;
     const drawHeight = image.naturalHeight * scale;
+    const source = this.createCanvas(image.naturalWidth, image.naturalHeight);
+    source.ctx.drawImage(image, 0, 0);
+    const pixels = source.ctx.getImageData(0, 0, image.naturalWidth, image.naturalHeight);
+    let contentBottom = image.naturalHeight - 1;
+    for (; contentBottom >= 0; contentBottom--) {
+      let rowHasContent = false;
+      for (let x = 0; x < image.naturalWidth; x++) {
+        if (pixels.data[(contentBottom * image.naturalWidth + x) * 4 + 3] !== 0) {
+          rowHasContent = true;
+          break;
+        }
+      }
+      if (rowHasContent) break;
+    }
+
     frame.ctx.imageSmoothingEnabled = false;
     frame.ctx.drawImage(
       image,
       (CHARACTER_FRAME_SIZE - drawWidth) / 2,
-      CHARACTER_FRAME_SIZE - drawHeight,
+      CHARACTER_FRAME_SIZE - (contentBottom + 1) * scale,
       drawWidth,
       drawHeight
     );
