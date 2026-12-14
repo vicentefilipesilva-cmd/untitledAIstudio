@@ -9,7 +9,8 @@ import {
   getSwordAttackFrame,
   SWORD_ATTACK_DURATION,
   SWORD_WALK_FRAME_COUNT,
-  UNARMED_WALK_FRAME_COUNT
+  UNARMED_WALK_FRAME_COUNT,
+  shouldResolveSwordHit
 } from './characterAnimations';
 import { TILE_DEFS, WORLD_MAP_OFFSET } from './maps';
 import { directionToAnimationFacing, getFacingSelection, MovementFacing } from './movement';
@@ -116,6 +117,7 @@ export class Player extends Entity {
   // Combat States
   public isAttacking = false;
   public attackTimer = 0;
+  private pendingSwordHit: (() => void) | null = null;
   public attackCooldown = 0;
   public isBlocking = false;
 
@@ -222,6 +224,10 @@ export class Player extends Entity {
     return spriteManager.sprites[equippedAnimationName] ? equippedAnimationName : null;
   }
 
+  public cancelPendingSwordHit() {
+    this.pendingSwordHit = null;
+  }
+
   public getBlockSprite(): string {
     if (this.hasSword) return `player_shield_sword_${this.facing}`;
     return `player_shield_${this.facing}`;
@@ -235,7 +241,10 @@ export class Player extends Entity {
     onDust?: (x: number, y: number) => void,
     onPuzzleChanged?: () => void
   ) {
-    if (this.isDead) return;
+    if (this.isDead) {
+      this.pendingSwordHit = null;
+      return;
+    }
     if (this.invulnerableTimer > 0) this.invulnerableTimer--;
     if (this.attackCooldown > 0) this.attackCooldown--;
     if (this.dashCooldown > 0) this.dashCooldown--;
@@ -290,8 +299,14 @@ export class Player extends Entity {
 
     if (this.isAttacking) {
       this.attackTimer--;
+      if (this.pendingSwordHit && shouldResolveSwordHit(this.attackTimer)) {
+        const resolveHit = this.pendingSwordHit;
+        this.pendingSwordHit = null;
+        resolveHit();
+      }
       if (this.attackTimer <= 0) {
         this.isAttacking = false;
+        this.pendingSwordHit = null;
       }
       return;
     }
@@ -445,24 +460,27 @@ export class Player extends Entity {
       hw = range;
       kx = 3;
     }
-    onSwing?.({ x: hx, y: hy, w: hw, h: hh });
+    const swingBounds = { x: hx, y: hy, w: hw, h: hh };
+    this.pendingSwordHit = () => {
+      onSwing?.(swingBounds);
 
-    for (const enemy of enemies) {
-      if (enemy.isDead) continue;
-      const eb = enemy.getBounds();
-      if (hx < eb.x + eb.w && hx + hw > eb.x && hy < eb.y + eb.h && hy + hh > eb.y) {
-        enemy.takeDamage(this.swordDamage, kx, ky);
-        if (onHit) onHit(enemy.x + 8, enemy.y, this.swordDamage);
+      for (const enemy of enemies) {
+        if (enemy.isDead) continue;
+        const eb = enemy.getBounds();
+        if (hx < eb.x + eb.w && hx + hw > eb.x && hy < eb.y + eb.h && hy + hh > eb.y) {
+          enemy.takeDamage(this.swordDamage, kx, ky);
+          if (onHit) onHit(enemy.x + 8, enemy.y, this.swordDamage);
+        }
       }
-    }
 
-    if (boss && !boss.isDead) {
-      const bb = boss.getBounds();
-      if (hx < bb.x + bb.w && hx + hw > bb.x && hy < bb.y + bb.h && hy + hh > bb.y) {
-        boss.takeDamage(this.swordDamage, kx * 0.5, ky * 0.5);
-        if (onHit) onHit(boss.x + 8, boss.y, this.swordDamage);
+      if (boss && !boss.isDead) {
+        const bb = boss.getBounds();
+        if (hx < bb.x + bb.w && hx + hw > bb.x && hy < bb.y + bb.h && hy + hh > bb.y) {
+          boss.takeDamage(this.swordDamage, kx * 0.5, ky * 0.5);
+          if (onHit) onHit(boss.x + 8, boss.y, this.swordDamage);
+        }
       }
-    }
+    };
   }
 
   public takeDamage(
@@ -491,6 +509,7 @@ export class Player extends Entity {
 
     if (this.hearts <= 0) {
       this.isDead = true;
+      this.pendingSwordHit = null;
     }
   }
 

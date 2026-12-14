@@ -945,6 +945,7 @@ export class GameEngine {
     this.player.isDead = false;
     this.player.hearts = this.player.maxHearts;
     this.player.invulnerableTimer = 90;
+    this.player.cancelPendingSwordHit();
     this.player.isAttacking = false;
     this.player.attackTimer = 0;
     this.player.attackCooldown = 0;
@@ -1003,6 +1004,7 @@ export class GameEngine {
     this.player.isDead = false;
     this.player.hearts = this.player.maxHearts;
     this.player.invulnerableTimer = 0;
+    this.player.cancelPendingSwordHit();
     this.player.isAttacking = false;
     this.player.attackTimer = 0;
     this.player.attackCooldown = 0;
