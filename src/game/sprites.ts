@@ -244,6 +244,7 @@ export class SpriteManager {
     this.generateVFXSprites();
     this.polishCharacterSprites();
     this.loadPlayerReferenceSprites();
+    this.loadHeroAnimationSprites();
     this.loadNPCReferenceSprites();
     this.loadCitizenCreatureSprites();
   }
@@ -412,6 +413,89 @@ export class SpriteManager {
       Math.floor((CHARACTER_FRAME_SIZE - drawWidth) / 2),
       Math.floor((CHARACTER_FRAME_SIZE - drawHeight) / 2),
       drawWidth, drawHeight
+    );
+    return frame.canvas;
+  }
+
+  private loadHeroAnimationSprites() {
+    const directions = [
+      { facing: 'down', rotation: 'south' },
+      { facing: 'up', rotation: 'north' },
+      { facing: 'left', rotation: 'west' },
+      { facing: 'right', rotation: 'east' },
+      { facing: 'down_left', rotation: 'south-west' },
+      { facing: 'down_right', rotation: 'south-east' },
+      { facing: 'up_left', rotation: 'north-west' },
+      { facing: 'up_right', rotation: 'north-east' }
+    ];
+    const cardinalDirections = [
+      { facing: 'down', assetDirection: 'south' },
+      { facing: 'up', assetDirection: 'north' },
+      { facing: 'left', assetDirection: 'west' },
+      { facing: 'right', assetDirection: 'east' }
+    ];
+
+    for (const { facing, rotation } of directions) {
+      this.loadHeroAnimationSprite(
+        `hero_idle_${facing}`,
+        `unarmed/rotations/${rotation}.png`
+      );
+      this.loadHeroAnimationSprite(
+        `hero_sword_idle_${facing}`,
+        `sword/rotations/${rotation}.png`
+      );
+    }
+
+    for (const { facing, assetDirection } of cardinalDirections) {
+      for (let frame = 0; frame < 4; frame++) {
+        this.loadHeroAnimationSprite(
+          `hero_walk_${facing}_${frame}`,
+          `unarmed/animations/Walking/${assetDirection}/frame_${String(frame).padStart(3, '0')}.png`
+        );
+      }
+
+      for (let frame = 0; frame < 8; frame++) {
+        this.loadHeroAnimationSprite(
+          `hero_sword_walk_${facing}_${frame}`,
+          `sword/animations/Walking/${assetDirection}/frame_${String(frame).padStart(3, '0')}.png`
+        );
+      }
+
+      for (let frame = 0; frame < 9; frame++) {
+        this.loadHeroAnimationSprite(
+          `hero_sword_swing_${facing}_${frame}`,
+          `sword/animations/swinging_a_sword/${assetDirection}/frame_${String(frame).padStart(3, '0')}.png`
+        );
+      }
+    }
+  }
+
+  private loadHeroAnimationSprite(name: string, assetPath: string) {
+    const image = new Image();
+    image.onerror = () => console.error(`Unable to load public/assets/hero-animations/${assetPath}`);
+    image.onload = () => {
+      const frame = this.createHeroAnimationFrame(image);
+      this.sprites[name] = frame;
+      this.sprites[`${name}_shield`] = this.createPlayerEquipmentSprite(frame, false, true);
+    };
+    image.src = `${import.meta.env.BASE_URL}assets/hero-animations/${assetPath}`;
+  }
+
+  private createHeroAnimationFrame(image: HTMLImageElement) {
+    const frame = this.createCanvas(CHARACTER_FRAME_SIZE, CHARACTER_FRAME_SIZE);
+    const scale = Math.min(
+      CHARACTER_FRAME_SIZE / image.naturalWidth,
+      CHARACTER_FRAME_SIZE / image.naturalHeight
+    );
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    frame.ctx.imageSmoothingEnabled = false;
+    frame.ctx.drawImage(
+      image,
+      (CHARACTER_FRAME_SIZE - drawWidth) / 2,
+      CHARACTER_FRAME_SIZE - drawHeight,
+      drawWidth,
+      drawHeight
     );
     return frame.canvas;
   }

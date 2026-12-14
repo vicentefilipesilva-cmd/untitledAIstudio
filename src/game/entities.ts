@@ -5,6 +5,12 @@
 
 import { Bounds, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP, Direction, DoorData, EnemyData, MapData, NPCData, Point, TILE_SIZE } from '../types/game';
 import { audioManager } from './audio';
+import {
+  getSwordAttackFrame,
+  SWORD_ATTACK_DURATION,
+  SWORD_WALK_FRAME_COUNT,
+  UNARMED_WALK_FRAME_COUNT
+} from './characterAnimations';
 import { TILE_DEFS, WORLD_MAP_OFFSET } from './maps';
 import { directionToAnimationFacing, getFacingSelection, MovementFacing } from './movement';
 import { completePuzzle, getPuzzleProgress } from './puzzles';
@@ -182,11 +188,38 @@ export class Player extends Entity {
   }
 
   public getEquippedBodySprite(facing: MovementFacing = this.visualFacing, frame = 0): string {
-    const fi = Math.max(0, Math.min(2, frame));
-    if (this.hasSword && this.hasShield) return `player_equipped_${facing}_${fi}`;
-    if (this.hasSword) return `player_sword_${facing}_${fi}`;
-    if (this.hasShield) return `player_shield_gear_${facing}_${fi}`;
-    return `player_${facing}_${fi}`;
+    const walkFrame = Math.max(0, Math.floor(frame));
+    const animationFrameCount = this.hasSword ? SWORD_WALK_FRAME_COUNT : UNARMED_WALK_FRAME_COUNT;
+    const animationName = this.hasSword
+      ? `hero_sword_walk_${facing}_${walkFrame % animationFrameCount}`
+      : `hero_walk_${facing}_${walkFrame % animationFrameCount}`;
+    const equippedAnimationName = this.hasShield ? `${animationName}_shield` : animationName;
+    if (spriteManager.sprites[equippedAnimationName]) return equippedAnimationName;
+
+    const legacyWalkFrames = this.hasSword || this.hasShield
+      ? [0, 1, 2, 1] as const
+      : [0, 1, 0, 2] as const;
+    const legacyFrame = legacyWalkFrames[walkFrame % legacyWalkFrames.length];
+    if (this.hasSword && this.hasShield) return `player_equipped_${facing}_${legacyFrame}`;
+    if (this.hasSword) return `player_sword_${facing}_${legacyFrame}`;
+    if (this.hasShield) return `player_shield_gear_${facing}_${legacyFrame}`;
+    return `player_${facing}_${legacyFrame}`;
+  }
+
+  public getIdleBodySprite(facing: MovementFacing = this.movementFacing): string {
+    const animationName = this.hasSword
+      ? `hero_sword_idle_${facing}`
+      : `hero_idle_${facing}`;
+    const equippedAnimationName = this.hasShield ? `${animationName}_shield` : animationName;
+    if (spriteManager.sprites[equippedAnimationName]) return equippedAnimationName;
+    return this.getEquippedBodySprite(this.visualFacing);
+  }
+
+  public getSwordSwingSprite(): string | null {
+    if (!this.hasSword) return null;
+    const animationName = `hero_sword_swing_${this.visualFacing}_${getSwordAttackFrame(this.attackTimer)}`;
+    const equippedAnimationName = this.hasShield ? `${animationName}_shield` : animationName;
+    return spriteManager.sprites[equippedAnimationName] ? equippedAnimationName : null;
   }
 
   public getBlockSprite(): string {
@@ -292,10 +325,11 @@ export class Player extends Entity {
 
       this.moveWithCollision(dx * speed, dy * speed, mapData, onPuzzleChanged);
 
-      this.walkAnimTimer += 0.2;
-      if (this.walkAnimTimer >= 1) {
-        this.walkAnimTimer = 0;
-        this.walkFrame = (this.walkFrame + 1) % 4;
+      const frameCount = this.hasSword ? SWORD_WALK_FRAME_COUNT : UNARMED_WALK_FRAME_COUNT;
+      this.walkAnimTimer += frameCount;
+      if (this.walkAnimTimer >= 20) {
+        this.walkAnimTimer -= 20;
+        this.walkFrame = (this.walkFrame + 1) % frameCount;
       }
     } else {
       this.walkAnimTimer = 0;
@@ -381,7 +415,7 @@ export class Player extends Entity {
     }
 
     this.isAttacking = true;
-    this.attackTimer = 10;
+    this.attackTimer = SWORD_ATTACK_DURATION;
     this.attackCooldown = 15;
     this.chargeTimer = 0;
     audioManager.playSword();
@@ -704,7 +738,7 @@ export class Player extends Entity {
     const dy = Math.floor(this.y + this.spriteOffset.y);
 
     if (this.isBlocking) {
-      spriteManager.draw(ctx, this.getEquippedBodySprite(this.visualFacing, 0), dx, dy);
+      spriteManager.draw(ctx, this.getIdleBodySprite(this.visualFacing), dx, dy);
     } else if (this.isSpinning) {
       const spinFrame = Math.floor((16 - this.spinTimer) / 4) % 4;
       spriteManager.draw(ctx, this.getEquippedBodySprite(this.visualFacing, spinFrame % 3), dx, dy);
@@ -717,22 +751,26 @@ export class Player extends Entity {
       ctx.stroke();
       ctx.restore();
     } else if (this.isAttacking) {
-      spriteManager.draw(ctx, this.getEquippedBodySprite(this.visualFacing, 0), dx, dy);
+      const swingSprite = this.getSwordSwingSprite();
+      if (swingSprite) {
+        spriteManager.draw(ctx, swingSprite, dx, dy);
+      } else {
+        spriteManager.draw(ctx, this.getEquippedBodySprite(this.visualFacing, 0), dx, dy);
 
-      const slashOffsets = [
-        { name: 'slash_down', ox: dx, oy: dy + 20 },
-        { name: 'slash_up', ox: dx, oy: dy - 10 },
-        { name: 'slash_left', ox: dx - 10, oy: dy + 4 },
-        { name: 'slash_right', ox: dx + 10, oy: dy + 4 }
-      ];
-      const so = slashOffsets[this.facing];
-      spriteManager.draw(ctx, so.name, so.ox, so.oy);
+        const slashOffsets = [
+          { name: 'slash_down', ox: dx, oy: dy + 20 },
+          { name: 'slash_up', ox: dx, oy: dy - 10 },
+          { name: 'slash_left', ox: dx - 10, oy: dy + 4 },
+          { name: 'slash_right', ox: dx + 10, oy: dy + 4 }
+        ];
+        const so = slashOffsets[this.facing];
+        spriteManager.draw(ctx, so.name, so.ox, so.oy);
+      }
     } else {
-      const walkingFrames = this.hasSword || this.hasShield
-        ? [0, 1, 2, 1] as const
-        : [0, 1, 0, 2] as const;
-      const fi = this.isMoving ? walkingFrames[this.walkFrame] : 0;
-      spriteManager.draw(ctx, this.getEquippedBodySprite(this.visualFacing, fi), dx, dy);
+      const bodySprite = this.isMoving
+        ? this.getEquippedBodySprite(this.visualFacing, this.walkFrame)
+        : this.getIdleBodySprite();
+      spriteManager.draw(ctx, bodySprite, dx, dy);
     }
 
     if (this.hasHat) spriteManager.drawTravelerHat(ctx, dx, dy);
