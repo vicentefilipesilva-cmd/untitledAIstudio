@@ -114,6 +114,7 @@ export class GameEngine {
 
   public currentMapId = 'village';
   public currentMapData: MapData = WORLD_MAPS['village'];
+  public externalMapRendererEnabled = false;
   public player: Player;
   public npcs: NPC[] = [];
   public enemies: Enemy[] = [];
@@ -1177,9 +1178,11 @@ export class GameEngine {
     const shakeY = this.screenShake ? (Math.random() * 2 - 1) * this.screenShake : 0;
     this.ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
 
-    this.renderMapTiles();
-    this.renderParallaxLandmarks();
-    this.renderTorchFixtures();
+    if (!this.externalMapRendererEnabled) {
+      this.renderMapTiles();
+      this.renderParallaxLandmarks();
+      this.renderTorchFixtures();
+    }
     this.renderPuzzleProps();
 
     if (this.currentMapData.altar) {

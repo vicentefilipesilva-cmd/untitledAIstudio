@@ -4,6 +4,8 @@
  */
 
 import { MapData, NPCData, TILE_SIZE, TileDef } from '../types/game';
+import oakhavenTiledJson from './maps/oakhaven.tiled.json';
+import { adaptTiledMapToGameMap, assertValidTiledMapDocument, type TiledMapDocument } from './tiledMap';
 
 export const TILE_DEFS: Record<string, TileDef> = {
   '.': { name: 'grass', sprite: 'tile_grass', solid: false },
@@ -1583,3 +1585,7 @@ forest.npcs.push({
   y: 22 * 16,
   facing: 2
 });
+
+assertValidTiledMapDocument(oakhavenTiledJson);
+export const OAKHAVEN_TILED_MAP: TiledMapDocument = oakhavenTiledJson;
+WORLD_MAPS.village = adaptTiledMapToGameMap(oakhavenTiledJson, WORLD_MAPS.village, TILE_DEFS);
