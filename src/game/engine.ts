@@ -3,109 +3,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { BestiaryDefeats, Bounds, CityStoryQuestId, Direction, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP, MapData, Point, PuzzleDefinition, PuzzleProgress, QUEST_STATE, QuestStateType, SCREEN_HEIGHT, SCREEN_WIDTH, SideQuestProgress, TILE_SIZE } from '../types/game';
+import { Bounds, CityStoryQuestId, Direction, DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP, MapData, Point, PuzzleDefinition, PuzzleProgress, QUEST_STATE, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../types/game';
 import { audioManager } from './audio';
 import { dialogueManager } from './dialogue';
 import { BossKing, Enemy, NearbyInteractable, NPC, Pickup, Player, PlayerInventory } from './entities';
 import { addParticleWithinBudget, removeAmbientParticles, type GameParticle } from './effects';
-import { isExpandedWorldMap, isMapPositionInBounds, TILE_DEFS, WORLD_MAP_OFFSET, WORLD_MAPS } from './maps';
+import { TILE_DEFS, WORLD_MAP_OFFSET, WORLD_MAPS } from './maps';
 import { completePuzzle, getPuzzleProgress, sealPuzzleBarriers } from './puzzles';
 import { getRivalDuelNumberFromTarget, isNextRivalDuel } from './rival';
+import { parseAndMigrateGameSave, SAVE_WORLD_VERSION } from './saveData';
 import { spriteManager } from './sprites';
+import { getWorldTerrainTheme } from './worldMapRenderData';
 
 const CANVAS_RENDER_SCALE = 2;
 const SAVE_KEY = 'aethelgard_save';
-const SAVE_WORLD_VERSION = 2;
-
-interface GameSaveData {
-  worldMapVersion?: number;
-  mapId: string;
-  x: number;
-  y: number;
-  facing: Direction;
-  hearts?: number;
-  coins?: number;
-  hasSword?: boolean;
-  hasHat?: boolean;
-  hasMap?: boolean;
-  hasShield?: boolean;
-  hasWhetstone?: boolean;
-  hasFlour?: boolean;
-  hasWineBarrel?: boolean;
-  hasRoyalDecree?: boolean;
-  swordDamage?: number;
-  questState?: QuestStateType;
-  playerHasIronOre?: boolean;
-  puzzleProgress?: Record<string, Record<string, PuzzleProgress>>;
-  sideQuestProgress?: Record<string, SideQuestProgress>;
-  cityStoryQuestProgress?: Record<CityStoryQuestId, 'active' | 'ready' | 'completed'>;
-  rivalDuelsCompleted?: number;
-  discoveredQuestIds?: string[];
-  bestiaryDefeats?: BestiaryDefeats;
-}
-
-const isGameSaveData = (value: unknown): value is GameSaveData => {
-  if (!value || typeof value !== 'object') return false;
-  const data = value as Record<string, unknown>;
-  if (typeof data.mapId !== 'string') return false;
-  const map = WORLD_MAPS[data.mapId];
-  if (!map) return false;
-
-  const booleanFields = [
-    'hasSword', 'hasHat', 'hasMap', 'hasShield', 'hasWhetstone',
-    'hasFlour', 'hasWineBarrel', 'hasRoyalDecree', 'playerHasIronOre'
-  ];
-
-  return typeof data.x === 'number' && typeof data.y === 'number' &&
-    isMapPositionInBounds(map, data.x, data.y) &&
-    (data.facing === DIR_DOWN || data.facing === DIR_UP ||
-      data.facing === DIR_LEFT || data.facing === DIR_RIGHT) &&
-    (data.worldMapVersion === undefined || data.worldMapVersion === SAVE_WORLD_VERSION) &&
-    (data.hearts === undefined || (typeof data.hearts === 'number' && Number.isInteger(data.hearts) &&
-      data.hearts >= 1 && data.hearts <= 4)) &&
-    (data.coins === undefined || (typeof data.coins === 'number' && Number.isSafeInteger(data.coins) && data.coins >= 0)) &&
-    (data.swordDamage === undefined || data.swordDamage === 1 || data.swordDamage === 2) &&
-    (data.questState === undefined || (typeof data.questState === 'number' && Number.isInteger(data.questState) &&
-      data.questState >= QUEST_STATE.NOT_STARTED && data.questState <= QUEST_STATE.VICTORY_LIBERATION)) &&
-    booleanFields.every(field => data[field] === undefined || typeof data[field] === 'boolean') &&
-    dialogueManager.isValidSideQuestProgress(data.sideQuestProgress) &&
-    dialogueManager.isValidCityStoryQuestProgress(data.cityStoryQuestProgress) &&
-    dialogueManager.isValidDiscoveredQuestIds(data.discoveredQuestIds) &&
-    dialogueManager.isValidBestiaryDefeats(data.bestiaryDefeats) &&
-    dialogueManager.isValidRivalDuelsCompleted(data.rivalDuelsCompleted) &&
-    isSavedPuzzleProgress(data.puzzleProgress);
-};
-
-function isSavedPuzzleProgress(value: unknown): value is Record<string, Record<string, PuzzleProgress>> | undefined {
-  if (value === undefined) return true;
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  return Object.entries(value).every(([mapId, progressById]) => {
-    const map = WORLD_MAPS[mapId];
-    if (!map || !progressById || typeof progressById !== 'object' || Array.isArray(progressById)) return false;
-    return Object.entries(progressById).every(([puzzleId, progress]) => {
-      const puzzle = map.puzzles?.find(entry => entry.id === puzzleId);
-      if (!puzzle || !progress || typeof progress !== 'object' || Array.isArray(progress)) return false;
-      const saved = progress as Record<string, unknown>;
-      const sequenceLength = puzzle.sequence?.length ?? 0;
-      return typeof saved.solved === 'boolean' &&
-        typeof saved.chestClaimed === 'boolean' &&
-        (!saved.chestClaimed || saved.solved === true) &&
-        Array.isArray(saved.sequence) &&
-        saved.sequence.length <= sequenceLength &&
-        saved.sequence.every(index => Number.isInteger(index) && index >= 0 && index < sequenceLength) &&
-        (puzzle.type !== 'push-block' || !!saved.block) &&
-        (saved.block === undefined || (
-          !!saved.block && typeof saved.block === 'object' &&
-          typeof (saved.block as Record<string, unknown>).x === 'number' &&
-          Number.isInteger((saved.block as Record<string, unknown>).x) &&
-          typeof (saved.block as Record<string, unknown>).y === 'number' &&
-          Number.isInteger((saved.block as Record<string, unknown>).y) &&
-          (saved.block as Point).x >= 0 && (saved.block as Point).x < map.width &&
-          (saved.block as Point).y >= 0 && (saved.block as Point).y < map.height
-        ));
-    });
-  });
-}
 
 export class GameEngine {
   public canvas: HTMLCanvasElement;
@@ -666,11 +577,28 @@ export class GameEngine {
             ]);
             return;
           }
+        } else if (exit.condition === 'hasWineTrail') {
+          if (dialogueManager.questState < QUEST_STATE.WINE_TRAIL_REVEAL_QUEST) {
+            pushBack();
+            dialogueManager.startDialogue([
+              { speaker: 'Marc le Vigneron', text: exit.lockMessage || 'Speak with Marc before following the convoy into the woods.' }
+            ]);
+            return;
+          }
         } else if (exit.condition === 'hasWineIntel') {
           if (dialogueManager.questState < QUEST_STATE.HAS_ROYAL_DECREE_PROOF) {
             pushBack();
             dialogueManager.startDialogue([
               { speaker: 'Le Garde Royal', text: exit.lockMessage || "The imperial gate is barred! Recover the royal decree in La Forêt d'Ombre first." }
+            ]);
+            return;
+          }
+        } else if (exit.condition === 'canEnterCastle') {
+          if (dialogueManager.questState < QUEST_STATE.HAS_ROYAL_DECREE_PROOF ||
+            dialogueManager.rivalDuelsCompleted < 3) {
+            pushBack();
+            dialogueManager.startDialogue([
+              { speaker: 'Le Garde Royal', text: exit.lockMessage || 'The royal portcullis remains shut until the decree is presented and Sir Étienne is defeated.' }
             ]);
             return;
           }
@@ -873,7 +801,7 @@ export class GameEngine {
       return;
     }
 
-    if (this.currentMapId === 'forest' || this.currentMapId === 'village') {
+    if (this.currentMapId === 'forest' || this.currentMapId === 'dijon_woods' || this.currentMapId === 'village') {
       if (this.ambientTimer > 0) {
         this.ambientTimer--;
       } else {
@@ -887,7 +815,9 @@ export class GameEngine {
       }
     }
 
-    const woodedRoute = this.currentMapId === 'forest' || /^route/.test(this.currentMapId);
+    const woodedRoute = this.currentMapId === 'forest' ||
+      this.currentMapId === 'dijon_woods' ||
+      /^route/.test(this.currentMapId);
     if (woodedRoute && this.atmosphereTimer > 0) {
       this.atmosphereTimer--;
     } else if (woodedRoute) {
@@ -1100,23 +1030,8 @@ export class GameEngine {
     if (!raw) return false;
 
     try {
-      const parsedData: unknown = JSON.parse(raw);
-      const savedData = parsedData && typeof parsedData === 'object' &&
-        !Array.isArray(parsedData) &&
-        (parsedData as Record<string, unknown>).mapId === 'castle_guardroom'
-        ? {
-          ...(parsedData as Record<string, unknown>),
-          mapId: 'capital',
-          x: 3 * TILE_SIZE,
-          y: 4 * TILE_SIZE,
-          facing: DIR_DOWN
-        }
-        : parsedData;
-      if (!isGameSaveData(savedData)) {
-        throw new Error('The saved game has an unsupported or invalid format.');
-      }
-      const data = savedData;
-      this.savedPuzzleProgress = data.puzzleProgress ?? {};
+      const { data, puzzleProgress, x, y } = parseAndMigrateGameSave(raw, dialogueManager);
+      this.savedPuzzleProgress = puzzleProgress;
       this.player.hearts = Math.min(this.player.maxHearts, Math.max(1, data.hearts ?? this.player.maxHearts));
       this.player.applyInventory({
         hasSword: data.hasSword === true,
@@ -1140,10 +1055,7 @@ export class GameEngine {
       window.playerHasIronOre = data.playerHasIronOre === true;
       this.syncEquipmentFromQuestProgress();
 
-      const savedMapOffset = data.worldMapVersion === undefined && isExpandedWorldMap(data.mapId)
-        ? WORLD_MAP_OFFSET
-        : 0;
-      this.loadMap(data.mapId, data.x + savedMapOffset, data.y + savedMapOffset, data.facing);
+      this.loadMap(data.mapId, x, y, data.facing);
       return true;
     } catch (error) {
       console.warn('The saved game could not be loaded. Starting a new adventure.', error);
@@ -1178,11 +1090,10 @@ export class GameEngine {
     const shakeY = this.screenShake ? (Math.random() * 2 - 1) * this.screenShake : 0;
     this.ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
 
-    if (!this.externalMapRendererEnabled) {
-      this.renderMapTiles();
-      this.renderParallaxLandmarks();
-      this.renderTorchFixtures();
-    }
+    if (!this.externalMapRendererEnabled) this.renderMapTiles();
+    else this.renderExternalTerrainAccents();
+    this.renderParallaxLandmarks();
+    this.renderTorchFixtures();
     this.renderPuzzleProps();
 
     if (this.currentMapData.altar) {
@@ -1297,7 +1208,7 @@ export class GameEngine {
   }
 
   private renderTorchFixtures() {
-    if (!this.currentMapId.includes('_') && this.currentMapId !== 'capital') return;
+    if (this.currentMapData.region !== 'A quiet home' && this.currentMapId !== 'capital') return;
 
     const width = this.currentMapData.width;
     const y = this.currentMapId === 'capital' ? 2 * TILE_SIZE : 3 * TILE_SIZE;
@@ -1316,9 +1227,11 @@ export class GameEngine {
   }
 
   private renderParallaxLandmarks() {
-    const wooded = this.currentMapId === 'forest' || /^route/.test(this.currentMapId);
+    const wooded = this.currentMapId === 'forest' ||
+      this.currentMapId === 'dijon_woods' ||
+      /^route/.test(this.currentMapId);
     const settlement = [
-      'village', 'aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon', 'capital'
+      'village', 'aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon', 'capital', 'castle_approach'
     ].includes(this.currentMapId);
     if (!wooded && !settlement && this.currentMapId !== 'royalRoad') return;
 
@@ -1398,7 +1311,7 @@ export class GameEngine {
   }
 
   private renderAmbientLighting() {
-    if (!this.currentMapId.includes('_') && this.currentMapId !== 'capital') return;
+    if (this.currentMapData.region !== 'A quiet home' && this.currentMapId !== 'capital') return;
 
     const width = this.currentMapData.width;
     const y = (this.currentMapId === 'capital' ? 2 : 3) * TILE_SIZE + 5;
@@ -1641,17 +1554,36 @@ export class GameEngine {
     }
   }
 
-  private getTerrainTheme(): 'pastoral' | 'woodland' | 'road' | 'town' | 'riverTown' | 'market' | 'cathedral' | 'vineyardTown' | 'royal' {
-    const mapId = this.currentMapId;
-    if (mapId === 'forest') return 'woodland';
-    if (mapId.startsWith('route')) return 'road';
-    if (mapId === 'royalRoad' || mapId === 'capital') return 'royal';
-    if (mapId === 'village' || mapId.startsWith('oakhaven_')) return 'pastoral';
-    if (mapId === 'aiguemorte') return 'riverTown';
-    if (mapId === 'val_de_loire' || mapId === 'orleans') return 'market';
-    if (mapId === 'tours') return 'cathedral';
-    if (mapId === 'dijon') return 'vineyardTown';
-    return 'town';
+  private getTerrainTheme() {
+    return getWorldTerrainTheme(this.currentMapData);
+  }
+
+  private renderExternalTerrainAccents() {
+    const layout = this.currentMapData.layout;
+    const startCol = Math.max(0, Math.floor(this.camera.x / TILE_SIZE));
+    const endCol = Math.min(this.currentMapData.width - 1, Math.ceil((this.camera.x + SCREEN_WIDTH) / TILE_SIZE));
+    const startRow = Math.max(0, Math.floor(this.camera.y / TILE_SIZE));
+    const endRow = Math.min(this.currentMapData.height - 1, Math.ceil((this.camera.y + SCREEN_HEIGHT) / TILE_SIZE));
+    const isWoodland = this.getTerrainTheme() === 'woodland';
+
+    for (let row = startRow; row <= endRow; row++) {
+      const line = layout[row];
+      if (!line) continue;
+      for (let column = startCol; column <= endCol; column++) {
+        const character = line[column] || '.';
+        const bridgeDeck = (character === 'C' || character === 'D') &&
+          (line[column - 1] === 'W' || line[column + 1] === 'W');
+        this.renderTerrainAccents(
+          character,
+          column * TILE_SIZE,
+          row * TILE_SIZE,
+          column,
+          row,
+          isWoodland,
+          bridgeDeck
+        );
+      }
+    }
   }
 
   private renderDepthSortedActors() {

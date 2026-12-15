@@ -7,8 +7,9 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/maps.test.ts tests/movement.test.ts tests/effects.test.ts tests/characterAnimations.test.ts tests/tiledMap.test.ts",
+    "test": "tsx --test tests/maps.test.ts tests/movement.test.ts tests/effects.test.ts tests/characterAnimations.test.ts tests/tiledMap.test.ts tests/worldMapRenderData.test.ts tests/puzzles.test.ts tests/saveData.test.ts",
     "generate:tileset": "node scripts/generateEnvironmentTileset.mjs",
+    "generate:tiled-maps": "tsx scripts/bootstrapOakhaven.ts && tsx scripts/bootstrapDijonWoods.ts && tsx scripts/bootstrapNextTiledMaps.ts && tsx scripts/bootstrapAiguemorteTiledMaps.ts && tsx scripts/bootstrapOrleansTiledMaps.ts && tsx scripts/bootstrapToursTiledMaps.ts && tsx scripts/bootstrapDijonTiledMaps.ts && tsx scripts/bootstrapFinaleTiledMaps.ts && tsx scripts/bootstrapOakhavenInteriors.ts && tsx scripts/bootstrapRemainingInteriors.ts",
     "clean": "node -e \"for (const path of ['dist', 'server.js']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },

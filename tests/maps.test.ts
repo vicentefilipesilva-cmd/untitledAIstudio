@@ -1,6 +1,41 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMapPositionInBounds, TILE_DEFS, WORLD_MAPS } from '../src/game/maps';
+import {
+  AIGUEMORTE_BAKERY_TILED_MAP,
+  AIGUEMORTE_BARRACKS_TILED_MAP,
+  AIGUEMORTE_HOME_TILED_MAP,
+  AIGUEMORTE_TILED_MAP,
+  CASTLE_APPROACH_TILED_MAP,
+  CITY_INTERIOR_TILED_MAPS,
+  DIJON_CELLAR_TILED_MAP,
+  DIJON_COOPER_TILED_MAP,
+  DIJON_TILED_MAP,
+  DIJON_VINTNER_TILED_MAP,
+  DIJON_WINE_CELLAR_TILED_MAP,
+  DIJON_WOODS_TILED_MAP,
+  FOREST_TILED_MAP,
+  isMapPositionInBounds,
+  OAKHAVEN_COTTAGE_TILED_MAP,
+  OAKHAVEN_HERBALIST_TILED_MAP,
+  OAKHAVEN_INN_TILED_MAP,
+  OAKHAVEN_MILLER_TILED_MAP,
+  OAKHAVEN_TILED_MAP,
+  OAKHAVEN_WOODCUTTER_TILED_MAP,
+  ORLEANS_MARKET_TILED_MAP,
+  ORLEANS_TILED_MAP,
+  ROUTE_FOUR_TILED_MAP,
+  ROUTE_FIVE_TILED_MAP,
+  ROUTE_ONE_TILED_MAP,
+  ROUTE_TWO_TILED_MAP,
+  ROYAL_ROAD_TILED_MAP,
+  TILE_DEFS,
+  TOURS_CHAPEL_TILED_MAP,
+  TOURS_TILED_MAP,
+  THRONE_ROOM_TILED_MAP,
+  VAL_DE_LOIRE_TILED_MAP,
+  VILLAGE_BARRACKS_TILED_MAP,
+  WORLD_MAPS
+} from '../src/game/maps';
 import { getRivalDuelNumberForMap } from '../src/game/rival';
 import { TILE_SIZE } from '../src/types/game';
 
@@ -187,7 +222,7 @@ test('rival duels are placed on accessible routes before their story gates', () 
   const stages = [
     { mapId: 'route2', target: 'rival_duel_1', gateMapId: 'route2', destination: 'orleans', condition: 'rivalDuelOne' },
     { mapId: 'route4', target: 'rival_duel_2', gateMapId: 'route4', destination: 'tours', condition: 'rivalDuelTwo' },
-    { mapId: 'royalRoad', target: 'rival_duel_3', gateMapId: 'royalRoad', destination: 'capital', condition: 'rivalDuelThree' }
+    { mapId: 'royalRoad', target: 'rival_duel_3', gateMapId: 'royalRoad', destination: 'castle_approach', condition: 'rivalDuelThree' }
   ] as const;
 
   for (const stage of stages) {
@@ -257,6 +292,270 @@ test('river routes keep distinct reachable stone-bridge crossings', () => {
   }
 });
 
+test('Dijon sends the wine convoy quest into its own connected woods map', () => {
+  const dijon = WORLD_MAPS.dijon;
+  const woods = WORLD_MAPS.dijon_woods;
+  const entrance = dijon.exits.find(exit => exit.targetMap === 'dijon_woods');
+  const returnExit = woods.exits.find(exit => exit.targetMap === 'dijon');
+
+  assert.ok(entrance);
+  assert.equal(entrance.condition, 'hasWineTrail');
+  assert.ok(returnExit, 'the woods return to Dijon');
+  assert.equal(woods.width, 48);
+  assert.equal(woods.height, 36);
+  for (let row = 17; row <= 20; row++) {
+    assert.equal(TILE_DEFS[woods.layout[row]?.[0]]?.solid, false, `woods west gate row ${row}`);
+    assert.equal(
+      TILE_DEFS[dijon.layout[row]?.[dijon.width - 1]]?.solid,
+      false,
+      `Dijon east gate row ${row}`
+    );
+  }
+  assert.equal(dijon.enemies.some(enemy => enemy.isQuestTarget === 'royal_convoy_lord'), false);
+  assert.ok(woods.enemies.some(enemy =>
+    enemy.isQuestTarget === 'royal_convoy_lord' && enemy.neutralUntilProvoked === true
+  ));
+  assert.ok(woods.puzzles?.some(puzzle => puzzle.id === 'shadow-switches'));
+  assert.equal(dijon.puzzles?.some(puzzle => puzzle.id === 'shadow-switches') ?? false, false);
+});
+
+test('Dijon woods Tiled source preserves its gameplay and quest data', () => {
+  const gameplay = DIJON_WOODS_TILED_MAP.layers.find(
+    layer => layer.type === 'tilelayer' && layer.name === 'gameplay'
+  );
+  const objects = DIJON_WOODS_TILED_MAP.layers.find(
+    layer => layer.type === 'objectgroup' && layer.name === 'objects'
+  );
+  const woods = WORLD_MAPS.dijon_woods;
+
+  assert.ok(gameplay && gameplay.type === 'tilelayer');
+  assert.deepEqual(
+    Array.from({ length: DIJON_WOODS_TILED_MAP.height }, (_, row) =>
+      gameplay.data.slice(row * DIJON_WOODS_TILED_MAP.width, (row + 1) * DIJON_WOODS_TILED_MAP.width)
+        .map(gid => DIJON_WOODS_TILED_MAP.tilesets[0].tiles.find(tile =>
+          tile.id + DIJON_WOODS_TILED_MAP.tilesets[0].firstgid === gid
+        )?.properties?.find(property => property.name === 'character')?.value)
+        .join('')
+    ),
+    woods.layout
+  );
+  assert.ok(objects && objects.type === 'objectgroup');
+  assert.equal(objects.objects.length, woods.exits.length);
+  const [returnExit] = woods.exits;
+  const [tiledReturnExit] = objects.objects;
+  assert.ok(returnExit && tiledReturnExit);
+  assert.equal(tiledReturnExit.type, 'exit');
+  assert.equal(tiledReturnExit.x, returnExit.trigger.x);
+  assert.equal(tiledReturnExit.y, returnExit.trigger.y);
+  assert.equal(
+    tiledReturnExit.properties?.find(property => property.name === 'targetMap')?.value,
+    returnExit.targetMap
+  );
+  assert.equal(
+    tiledReturnExit.properties?.find(property => property.name === 'targetX')?.value,
+    returnExit.targetX
+  );
+  assert.equal(
+    tiledReturnExit.properties?.find(property => property.name === 'targetY')?.value,
+    returnExit.targetY
+  );
+  assert.ok(woods.enemies.some(enemy => enemy.isQuestTarget === 'royal_convoy_lord'));
+  assert.ok(woods.puzzles?.some(puzzle => puzzle.id === 'shadow-switches'));
+});
+
+test('authored campaign sources preserve layouts, exits, and doors', () => {
+  const sources = [
+    ...Object.entries(CITY_INTERIOR_TILED_MAPS).map(([mapId, document]) => ({
+      mapId,
+      document
+    })),
+    { mapId: 'village', document: OAKHAVEN_TILED_MAP },
+    { mapId: 'oakhaven_cottage', document: OAKHAVEN_COTTAGE_TILED_MAP },
+    { mapId: 'oakhaven_inn', document: OAKHAVEN_INN_TILED_MAP },
+    { mapId: 'village_barracks', document: VILLAGE_BARRACKS_TILED_MAP },
+    { mapId: 'oakhaven_miller', document: OAKHAVEN_MILLER_TILED_MAP },
+    { mapId: 'oakhaven_herbalist', document: OAKHAVEN_HERBALIST_TILED_MAP },
+    { mapId: 'oakhaven_woodcutter', document: OAKHAVEN_WOODCUTTER_TILED_MAP },
+    { mapId: 'aiguemorte', document: AIGUEMORTE_TILED_MAP },
+    { mapId: 'aiguemorte_bakery', document: AIGUEMORTE_BAKERY_TILED_MAP },
+    { mapId: 'aiguemorte_home', document: AIGUEMORTE_HOME_TILED_MAP },
+    { mapId: 'aiguemorte_barracks', document: AIGUEMORTE_BARRACKS_TILED_MAP },
+    { mapId: 'forest', document: FOREST_TILED_MAP },
+    { mapId: 'route1', document: ROUTE_ONE_TILED_MAP },
+    { mapId: 'route2', document: ROUTE_TWO_TILED_MAP },
+    { mapId: 'orleans', document: ORLEANS_TILED_MAP },
+    { mapId: 'orleans_market', document: ORLEANS_MARKET_TILED_MAP },
+    { mapId: 'route4', document: ROUTE_FOUR_TILED_MAP },
+    { mapId: 'tours', document: TOURS_TILED_MAP },
+    { mapId: 'tours_chapel', document: TOURS_CHAPEL_TILED_MAP },
+    { mapId: 'route5', document: ROUTE_FIVE_TILED_MAP },
+    { mapId: 'dijon', document: DIJON_TILED_MAP },
+    { mapId: 'dijon_wine_cellar', document: DIJON_WINE_CELLAR_TILED_MAP },
+    { mapId: 'dijon_vintner', document: DIJON_VINTNER_TILED_MAP },
+    { mapId: 'dijon_cooper', document: DIJON_COOPER_TILED_MAP },
+    { mapId: 'dijon_cellar', document: DIJON_CELLAR_TILED_MAP },
+    { mapId: 'dijon_woods', document: DIJON_WOODS_TILED_MAP },
+    { mapId: 'royalRoad', document: ROYAL_ROAD_TILED_MAP },
+    { mapId: 'castle_approach', document: CASTLE_APPROACH_TILED_MAP },
+    { mapId: 'capital', document: THRONE_ROOM_TILED_MAP },
+    { mapId: 'val_de_loire', document: VAL_DE_LOIRE_TILED_MAP }
+  ] as const;
+
+  for (const { mapId, document } of sources) {
+    const map = WORLD_MAPS[mapId];
+    const gameplay = document.layers.find(
+      layer => layer.type === 'tilelayer' && layer.name === 'gameplay'
+    );
+    const objects = document.layers.find(
+      layer => layer.type === 'objectgroup' && layer.name === 'objects'
+    );
+    assert.ok(gameplay && gameplay.type === 'tilelayer', `${mapId} gameplay layer`);
+    assert.ok(objects && objects.type === 'objectgroup', `${mapId} objects layer`);
+
+    const tiles = new Map<number, string>();
+    for (const tileset of document.tilesets) {
+      for (const tile of tileset.tiles) {
+        const character = tile.properties?.find(property => property.name === 'character')?.value;
+        if (typeof character === 'string') tiles.set(tileset.firstgid + tile.id, character);
+      }
+    }
+    const layout = Array.from({ length: document.height }, (_, row) =>
+      gameplay.data.slice(row * document.width, (row + 1) * document.width)
+        .map(gid => tiles.get(gid) ?? '')
+        .join('')
+    );
+    assert.deepEqual(layout, map.layout, `${mapId} gameplay layout`);
+
+    const getProperty = (object: typeof objects.objects[number], name: string) =>
+      object.properties?.find(property => property.name === name)?.value;
+    const tiledExits = objects.objects.filter(object => object.type === 'exit');
+    assert.deepEqual(
+      tiledExits.map(object => ({
+        x: object.x,
+        y: object.y,
+        width: object.width,
+        height: object.height,
+        targetMap: getProperty(object, 'targetMap'),
+        targetX: getProperty(object, 'targetX'),
+        targetY: getProperty(object, 'targetY'),
+        targetFacing: getProperty(object, 'targetFacing')
+      })),
+      map.exits.map(exit => ({
+        x: exit.trigger.x,
+        y: exit.trigger.y,
+        width: exit.trigger.w,
+        height: exit.trigger.h,
+        targetMap: exit.targetMap,
+        targetX: exit.targetX,
+        targetY: exit.targetY,
+        targetFacing: exit.targetFacing
+      })),
+      `${mapId} exits`
+    );
+    assert.deepEqual(
+      objects.objects.filter(object => object.type === 'door').map(object => ({
+        x: object.x,
+        y: object.y,
+        targetMap: getProperty(object, 'targetMap'),
+        targetX: getProperty(object, 'targetX'),
+        targetY: getProperty(object, 'targetY'),
+        targetFacing: getProperty(object, 'targetFacing')
+      })),
+      (map.doors || []).map(door => ({
+        x: door.x,
+        y: door.y,
+        targetMap: door.targetMap,
+        targetX: door.targetX,
+        targetY: door.targetY,
+        targetFacing: door.targetFacing
+      })),
+      `${mapId} doors`
+    );
+  }
+
+  assert.deepEqual(
+    sources.map(source => source.mapId).sort(),
+    Object.keys(WORLD_MAPS).sort(),
+    'every gameplay map has an authored Tiled source'
+  );
+
+  assert.equal(
+    WORLD_MAPS.aiguemorte.exits.find(exit => exit.targetMap === 'route1')?.condition,
+    'canEnterRoute1',
+    'the flour quest still gates Aiguemorte’s northern road'
+  );
+  assert.ok(WORLD_MAPS.aiguemorte.enemies.some(enemy => enemy.isQuestTarget === 'flour_bandit'));
+  assert.ok(WORLD_MAPS.aiguemorte_bakery.npcs.some(npc => npc.id === 'baker_woman'));
+  assert.ok(WORLD_MAPS.aiguemorte_barracks.npcs.some(npc => npc.id === 'town_guard'));
+  assert.ok(WORLD_MAPS.aiguemorte_ferryman.npcs.some(npc =>
+    npc.id === 'aiguemorte_ferryman_resident'
+  ));
+  assert.ok(WORLD_MAPS.val_de_loire_forge.npcs.some(npc => npc.id === 'blacksmith'));
+  assert.ok(WORLD_MAPS.loire_scribe.npcs.some(npc => npc.id === 'loire_scribe_resident'));
+  assert.ok(WORLD_MAPS.orleans_scriptorium.npcs.some(npc =>
+    npc.id === 'orleans_scriptorium_resident'
+  ));
+  assert.ok(WORLD_MAPS.tours_baker.npcs.some(npc => npc.id === 'tours_baker_resident'));
+  assert.ok(WORLD_MAPS.oakhaven_cottage.npcs.some(npc => npc.id === 'oldman'));
+  assert.ok(WORLD_MAPS.oakhaven_inn.npcs.some(npc => npc.id === 'innkeeper'));
+  assert.ok(WORLD_MAPS.village_barracks.npcs.some(npc => npc.id === 'village_guard'));
+  assert.ok(WORLD_MAPS.oakhaven_miller.npcs.some(npc => npc.id === 'oakhaven_miller_resident'));
+  assert.ok(WORLD_MAPS.forest.altar, 'the altar remains available in Whispering Weald');
+  assert.ok(WORLD_MAPS.forest.puzzles?.some(puzzle => puzzle.id === 'whispering-levers'));
+  assert.ok(WORLD_MAPS.route1.puzzles?.some(puzzle => puzzle.id === 'river-stone-block'));
+  assert.equal(
+    WORLD_MAPS.val_de_loire.exits.find(exit => exit.targetMap === 'route2')?.condition,
+    'canEnterHighroad'
+  );
+  assert.ok(WORLD_MAPS.val_de_loire.doors?.some(door => door.targetMap === 'val_de_loire_forge'));
+  assert.ok(WORLD_MAPS.val_de_loire.doors?.some(door => door.targetMap === 'val_de_loire_market'));
+  assert.equal(
+    WORLD_MAPS.route2.exits.find(exit => exit.targetMap === 'orleans')?.condition,
+    'rivalDuelOne'
+  );
+  assert.ok(WORLD_MAPS.route2.enemies.some(enemy => enemy.isQuestTarget === 'rival_duel_1'));
+  assert.equal(
+    WORLD_MAPS.orleans.exits.find(exit => exit.targetMap === 'route4')?.condition,
+    'canEnterRoute4'
+  );
+  assert.ok(WORLD_MAPS.orleans.enemies.some(enemy => enemy.isQuestTarget === 'orleans_ledger_guard'));
+  assert.ok(WORLD_MAPS.orleans_market.npcs.some(npc => npc.id === 'orleans_citizen'));
+  assert.equal(
+    WORLD_MAPS.route4.exits.find(exit => exit.targetMap === 'tours')?.condition,
+    'rivalDuelTwo'
+  );
+  assert.ok(WORLD_MAPS.route4.enemies.some(enemy => enemy.isQuestTarget === 'rival_duel_2'));
+  assert.ok(WORLD_MAPS.route4.puzzles?.some(puzzle => puzzle.id === 'hilltop-target-switches'));
+  assert.equal(
+    WORLD_MAPS.tours.exits.find(exit => exit.targetMap === 'route5')?.condition,
+    'canEnterRoute5'
+  );
+  assert.ok(WORLD_MAPS.tours.enemies.some(enemy => enemy.isQuestTarget === 'tours_archive_guard'));
+  assert.ok(WORLD_MAPS.tours_chapel.npcs.some(npc => npc.id === 'tours_scholar'));
+  assert.ok(WORLD_MAPS.route5.puzzles?.some(puzzle => puzzle.id === 'vineyard-stone-block'));
+  assert.equal(
+    WORLD_MAPS.dijon.exits.find(exit => exit.targetMap === 'royalRoad')?.condition,
+    'hasWineIntel'
+  );
+  assert.equal(
+    WORLD_MAPS.dijon.exits.find(exit => exit.targetMap === 'dijon_woods')?.condition,
+    'hasWineTrail'
+  );
+  assert.ok(WORLD_MAPS.dijon_wine_cellar.npcs.some(npc => npc.id === 'vintner'));
+  assert.ok(WORLD_MAPS.dijon_vintner.npcs.some(npc => npc.id === 'dijon_vintner_resident'));
+  assert.equal(
+    WORLD_MAPS.royalRoad.exits.find(exit => exit.targetMap === 'castle_approach')?.condition,
+    'rivalDuelThree'
+  );
+  assert.ok(WORLD_MAPS.royalRoad.enemies.some(enemy => enemy.isQuestTarget === 'rival_duel_3'));
+  assert.equal(
+    WORLD_MAPS.castle_approach.exits.find(exit => exit.targetMap === 'capital')?.condition,
+    'canEnterCastle'
+  );
+  assert.ok(WORLD_MAPS.castle_approach.puzzles?.some(puzzle => puzzle.id === 'castle-gate-levers'));
+  assert.ok(WORLD_MAPS.capital.exits.some(exit => exit.targetMap === 'castle_approach'));
+});
+
 test('mountain and vineyard routes retain their regional landmarks', () => {
   const mountainPass = WORLD_MAPS.route4;
   assert.equal(mountainPass.layout[12][14], 'Z', 'the ridge has a standing-stone marker');
@@ -287,6 +586,23 @@ test('mountain and vineyard routes retain their regional landmarks', () => {
         'vine hedges preserve the original wall collision');
     }
   }
+});
+
+test('the royal road leads through a gated castle courtyard to the throne room', () => {
+  const royalRoad = WORLD_MAPS.royalRoad;
+  const approach = WORLD_MAPS.castle_approach;
+  const throneRoom = WORLD_MAPS.capital;
+  const approachExit = royalRoad.exits.find(exit => exit.targetMap === 'castle_approach');
+  const throneExit = approach.exits.find(exit => exit.targetMap === 'capital');
+  const returnExit = throneRoom.exits.find(exit => exit.targetMap === 'castle_approach');
+  const gatePuzzle = approach.puzzles?.find(puzzle => puzzle.id === 'castle-gate-levers');
+
+  assert.ok(approach.width > 40 && approach.height > 30, 'the castle courtyard is a scrolling multi-screen map');
+  assert.equal(approachExit?.condition, 'rivalDuelThree', 'the final rival duel still gates castle access');
+  assert.equal(throneExit?.condition, 'canEnterCastle', 'the throne room remains behind the royal decree and rival gates');
+  assert.equal(returnExit?.targetMap, 'castle_approach', 'the throne room returns to the courtyard');
+  assert.equal(gatePuzzle?.type, 'lever-sequence', 'a mechanical lever puzzle controls the portcullis');
+  assert.equal(gatePuzzle?.sequence?.length, 2, 'the portcullis requires both levers in order');
 });
 
 test('save positions accept map edges and reject invalid coordinates', () => {

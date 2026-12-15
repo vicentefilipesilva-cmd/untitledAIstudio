@@ -312,7 +312,7 @@ function isDirection(value: unknown): value is Direction {
 
 function isExitCondition(value: unknown): value is ExitTrigger['condition'] {
   return value === 'canEnterTown' || value === 'canEnterRoute1' || value === 'canEnterHighroad' ||
-    value === 'hasWineIntel' || value === 'canEnterCastle' || value === 'canEnterRoute4' ||
+    value === 'hasWineIntel' || value === 'hasWineTrail' || value === 'canEnterCastle' || value === 'canEnterRoute4' ||
     value === 'canEnterRoute5' || value === 'rivalDuelOne' || value === 'rivalDuelTwo' ||
     value === 'rivalDuelThree';
 }

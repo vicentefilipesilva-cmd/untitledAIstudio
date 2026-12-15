@@ -794,14 +794,12 @@ export class Player extends Entity {
 
     if (this.hasHat) spriteManager.drawTravelerHat(ctx, dx, dy);
 
-    // Charged blade glowing sparkle
+    // A restrained steel catchlight signals a charged attack.
     if (this.isCharged && !this.isAttacking && !this.isSpinning && this.hasSword) {
-      const sparkFrame = Math.floor(Date.now() / 90) % 2;
-      ctx.fillStyle = sparkFrame === 0 ? '#fef08a' : '#67e8f9';
+      ctx.fillStyle = '#e8e4d7';
       const sx = dx + (this.facing === DIR_RIGHT ? 14 : 2);
       const sy = dy + 2;
-      ctx.fillRect(sx, sy, 2, 2);
-      ctx.fillRect(sx - 1, sy + 2, 3, 3);
+      ctx.fillRect(sx, sy, 1, 3);
     }
   }
 }

@@ -351,6 +351,152 @@ export function composeAuthoredForestMap(map: MapData) {
   map.layout = grid.map(row => row.join(''));
 }
 
+export function composeAuthoredDijonWoods(
+  map: MapData,
+  tileDefinitions: Record<string, TileDef>
+) {
+  const width = 48;
+  const height = 36;
+  const grid = createGrid(width, height, '.');
+  const roadMask = Array.from({ length: height }, () => Array(width).fill(false) as boolean[]);
+  for (let x = 0; x < width; x++) {
+    grid[0]![x] = 'T';
+    grid[height - 1]![x] = 'T';
+  }
+  for (let y = 0; y < height; y++) {
+    grid[y]![0] = 'T';
+    grid[y]![width - 1] = 'T';
+  }
+
+  const entrance = map.exits.find(exit => exit.targetMap === 'dijon');
+  if (!entrance) throw new Error('Dijon woods requires an entrance back to the town.');
+  const start = entrancePoint({ ...map, width, height }, entrance);
+
+  for (const grove of [
+    { center: { x: 6, y: 7 }, rx: 5, ry: 5 },
+    { center: { x: 19, y: 5 }, rx: 6, ry: 4 },
+    { center: { x: 40, y: 7 }, rx: 6, ry: 5 },
+    { center: { x: 7, y: 29 }, rx: 5, ry: 4 },
+    { center: { x: 31, y: 30 }, rx: 7, ry: 4 },
+    { center: { x: 43, y: 28 }, rx: 4, ry: 5 }
+  ]) stampGrove(grid, grove.center, grove.rx, grove.ry);
+
+  paintPolyline(
+    grid,
+    [start, { x: 9, y: 18 }, { x: 12, y: 18 }, { x: 21, y: 18 }, { x: 29, y: 18 }, { x: 37, y: 18 }, { x: 46, y: 18 }],
+    'D',
+    2,
+    roadMask
+  );
+  paintPolyline(
+    grid,
+    [{ x: 11, y: 18 }, { x: 13, y: 12 }, { x: 20, y: 9 }, { x: 28, y: 10 }, { x: 33, y: 14 }, { x: 37, y: 18 }],
+    'D',
+    2,
+    roadMask
+  );
+  paintPolyline(
+    grid,
+    [{ x: 11, y: 18 }, { x: 10, y: 25 }, { x: 17, y: 29 }, { x: 26, y: 28 }, { x: 32, y: 23 }, { x: 37, y: 18 }],
+    'D',
+    2,
+    roadMask
+  );
+
+  for (let x = 5; x <= 43; x++) grid[25]![x] = 'W';
+  grid[25]![10] = 'C';
+  clearPatch(grid, { x: 21, y: 18 }, 9, 5, 'D');
+  for (let x = 12; x <= 31; x++) {
+    grid[13]![x] = 'T';
+    grid[23]![x] = 'T';
+  }
+  for (let y = 13; y <= 23; y++) {
+    grid[y]![12] = 'T';
+    grid[y]![31] = 'T';
+  }
+  grid[18]![12] = 'D';
+  for (let y = 17; y <= 20; y++) grid[y]![0] = 'D';
+  for (const point of [{ x: 14, y: 11 }, { x: 30, y: 8 }, { x: 7, y: 25 }]) {
+    if (tileDefinitions['Z'] && !roadMask[point.y]?.[point.x]) grid[point.y]![point.x] = 'Z';
+  }
+  grid[12]![5] = 'S';
+
+  map.enemies.forEach((enemy, index) => {
+    const position = enemy.isQuestTarget === 'royal_convoy_lord'
+      ? { x: 20, y: 17 }
+      : index === 1 ? { x: 17, y: 21 } : { x: 37, y: 14 };
+    clearPatch(grid, position, 1, 1, 'D');
+    enemy.x = position.x * TILE_SIZE;
+    enemy.y = position.y * TILE_SIZE;
+    enemy.patrolAxis = 'x';
+    enemy.patrolMin = (position.x - 1) * TILE_SIZE;
+    enemy.patrolMax = (position.x + 1) * TILE_SIZE;
+  });
+
+  map.width = width;
+  map.height = height;
+  map.layout = grid.map(row => row.join(''));
+}
+
+export function composeAuthoredCastleApproach(map: MapData) {
+  const width = 44;
+  const height = 34;
+  const grid = createGrid(width, height, 'C');
+  for (let x = 0; x < width; x++) {
+    grid[0]![x] = 'M';
+    grid[height - 1]![x] = 'M';
+  }
+  for (let y = 0; y < height; y++) {
+    grid[y]![0] = 'M';
+    grid[y]![width - 1] = 'M';
+  }
+  for (let x = 20; x <= 23; x++) {
+    grid[0]![x] = 'C';
+    grid[height - 1]![x] = 'C';
+  }
+
+  for (let x = 3; x < width - 3; x++) grid[24]![x] = 'W';
+  for (let x = 20; x <= 23; x++) grid[24]![x] = 'C';
+  for (let y = 7; y < height - 1; y++) {
+    for (let x = 19; x <= 24; x++) grid[y]![x] = 'C';
+  }
+
+  for (let y = 2; y <= 4; y++) {
+    for (let x = 3; x <= 12; x++) grid[y]![x] = 'M';
+    for (let x = 31; x <= 40; x++) grid[y]![x] = 'M';
+  }
+  for (let x = 4; x <= 10; x++) {
+    for (let y = 10; y <= 13; y++) grid[y]![x] = 'F';
+  }
+  for (let x = 33; x <= 39; x++) {
+    for (let y = 10; y <= 13; y++) grid[y]![x] = 'F';
+  }
+  for (let y = 16; y <= 20; y++) {
+    for (let x = 4; x <= 7; x++) grid[y]![x] = 'M';
+    for (let x = 36; x <= 39; x++) grid[y]![x] = 'M';
+  }
+  for (let x = 0; x < width; x++) grid[6]![x] = 'M';
+  for (let x = 20; x <= 23; x++) grid[6]![x] = 'C';
+  for (const x of [7, 36]) grid[4]![x] = 'N';
+  for (const x of [9, 34]) grid[15]![x] = 'N';
+  grid[18]![9] = 'Z';
+  grid[18]![34] = 'Z';
+  grid[31]![18] = 'S';
+
+  map.enemies.forEach((enemy, index) => {
+    const position = index === 0 ? { x: 10, y: 17 } : { x: 33, y: 17 };
+    enemy.x = position.x * TILE_SIZE;
+    enemy.y = position.y * TILE_SIZE;
+    enemy.patrolAxis = 'y';
+    enemy.patrolMin = (position.y - 2) * TILE_SIZE;
+    enemy.patrolMax = (position.y + 2) * TILE_SIZE;
+  });
+
+  map.width = width;
+  map.height = height;
+  map.layout = grid.map(row => row.join(''));
+}
+
 const settlementGround = new Set(['.', 'F', 'D', 'C', 'W']);
 
 const paintSettlementRoad = (

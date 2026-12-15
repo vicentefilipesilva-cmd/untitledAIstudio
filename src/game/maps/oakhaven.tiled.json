@@ -16,6 +16,11 @@
       "name": "mapId",
       "type": "string",
       "value": "village"
+    },
+    {
+      "name": "region",
+      "type": "string",
+      "value": "Act I: The Spark of Ambition"
     }
   ],
   "tilesets": [
@@ -24,11 +29,11 @@
       "name": "oakhaven-environment",
       "tilewidth": 16,
       "tileheight": 16,
-      "tilecount": 31,
+      "tilecount": 35,
       "columns": 8,
       "image": "oakhaven-tiles.png",
       "imagewidth": 128,
-      "imageheight": 64,
+      "imageheight": 80,
       "tiles": [
         {
           "id": 0,
@@ -642,6 +647,86 @@
               "name": "sprite",
               "type": "string",
               "value": "tile_tree_top"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "="
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_bridge"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 32,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W0"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_0"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 33,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W1"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_1"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 34,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W2"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_2"
             },
             {
               "name": "solid",
@@ -4030,7 +4115,6 @@
       "id": 5,
       "name": "objects",
       "type": "objectgroup",
-      "draworder": "topdown",
       "objects": [
         {
           "id": 1,

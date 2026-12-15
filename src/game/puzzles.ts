@@ -5,6 +5,28 @@
 
 import { MapData, PuzzleDefinition, PuzzleProgress } from '../types/game';
 
+export function movePuzzleProgressToMap(
+  progressByMap: Record<string, Record<string, PuzzleProgress>>,
+  fromMapId: string,
+  toMapId: string,
+  puzzleId: string
+): Record<string, Record<string, PuzzleProgress>> {
+  const source = progressByMap[fromMapId]?.[puzzleId];
+  if (!source || fromMapId === toMapId) return progressByMap;
+
+  const migrated = { ...progressByMap };
+  const sourceMap = { ...migrated[fromMapId] };
+  delete sourceMap[puzzleId];
+  if (Object.keys(sourceMap).length) migrated[fromMapId] = sourceMap;
+  else delete migrated[fromMapId];
+
+  migrated[toMapId] = {
+    ...migrated[toMapId],
+    [puzzleId]: migrated[toMapId]?.[puzzleId] ?? source
+  };
+  return migrated;
+}
+
 export function getPuzzleProgress(mapData: MapData, puzzle: PuzzleDefinition): PuzzleProgress {
   const progress = mapData.puzzleProgress ?? (mapData.puzzleProgress = {});
   return progress[puzzle.id] ?? (progress[puzzle.id] = {

@@ -150,7 +150,7 @@ export class DialogueSystem {
       location: "Le Hameau d'Oakhaven & Le Bois des Murmures",
       description: "Recover Tobias's straw hat forgotten near the ancient stone altar in the woods.",
       completed: false,
-      reward: 'Wind-Cleaver Legendary Sword',
+      reward: 'Wind-Cleaver ceremonial sword',
       giver: 'Tobias, village elder'
     },
     {
@@ -714,7 +714,7 @@ export class DialogueSystem {
       } else if (npc.id === 'cottage_resident') {
         this.startDialogue([{ speaker: npc.name, text: "I mend cloaks for the villagers. The roads are safer when neighbors look after one another." }]);
       } else if (npc.id === 'cottage_child') {
-        this.startDialogue([{ speaker: npc.name, text: "I saw a bright sword shining in the forest! The old altar must be magic." }]);
+        this.startDialogue([{ speaker: npc.name, text: "I saw a sword wedged beside the old stone. It caught the sunlight; perhaps it belonged to one of the old royal guards." }]);
       } else if (npc.id === 'innkeeper') {
         this.startDialogue([{ speaker: npc.name, text: "Welcome, traveler. Rest your feet, and remember: the north road leads into the Whispering Woods." }]);
       } else if (npc.id === 'traveler') {
@@ -871,9 +871,9 @@ export class DialogueSystem {
       this.startDialogue(
         [
           { speaker: 'Le Doyen Tobias', text: 'My hat! Thank you kindly, my boy!' },
-          { speaker: 'Le Doyen Tobias', text: 'Wait... that blade at your side! It is the legendary Wind-Cleaver, relic of the realm’s ancient guardians!' },
-          { speaker: 'Young Hero', text: 'The sword chose my wrist! I feel a calling to march towards the Capital and serve the realm.' },
-          { speaker: 'Le Doyen Tobias', text: 'If you possess the courage to bear such steel, your place is no longer with the hoe. Journey north to Aiguemorte, and may the winds protect you!' }
+          { speaker: 'Le Doyen Tobias', text: 'Wait... that blade at your side! Wind-Cleaver. My grandfather said it belonged to the old royal guard; I thought it was only a family tale.' },
+          { speaker: 'Young Hero', text: 'I found it caught in a crack in the stone. It feels like a sign to leave the fields and serve the realm.' },
+          { speaker: 'Le Doyen Tobias', text: 'If you have the courage to carry such steel, your place is no longer with the hoe. Journey north to Aiguemorte, and travel with care!' }
         ],
         () => {
           player.hasHat = false;
@@ -898,8 +898,8 @@ export class DialogueSystem {
       this.questState = QUEST_STATE.FOUND_HAT_SWORD;
       this.startDialogue(
         [
-          { speaker: 'Narrator', text: 'You found Tobias’s straw hat and an ancient sword embedded deep in the sacred stone!' },
-          { speaker: 'SYSTEM', text: 'You drew the Legendary Wind-Cleaver from the stone! (Press [SPACE] or [Z] to slash)' }
+          { speaker: 'Narrator', text: 'You found Tobias’s straw hat beside an old stone marker. A weathered sword is lodged in a crack in its base.' },
+          { speaker: 'SYSTEM', text: 'You freed the Wind-Cleaver from the stone! (Press [SPACE] or [Z] to slash)' }
         ],
         () => {
           audioManager.playItemGet();
@@ -909,13 +909,13 @@ export class DialogueSystem {
       // Re-grant sword if lost
       player.hasSword = true;
       this.startDialogue([
-        { speaker: 'Stone Altar', text: 'The ancient spirits recognize your valor. The Wind-Cleaver returns to your grip!' }
+        { speaker: 'Narrator', text: 'You check the old stone marker. The Wind-Cleaver is safely at your side.' }
       ], () => {
         audioManager.playItemGet();
       });
     } else {
       this.startDialogue([
-        { speaker: 'Stone Altar', text: 'The stone pedestal rests in quiet reverence. The chosen blade travels with you.' }
+        { speaker: 'Narrator', text: 'The old stone marker stands empty. The Wind-Cleaver remains in your care.' }
       ]);
     }
   }
@@ -1069,7 +1069,7 @@ export class DialogueSystem {
     this.startDialogue(
       [
         { speaker: 'Le Roi Raymond IV', text: 'How... how could a mere commoner break through the Crown’s guard...?!' },
-        { speaker: 'Narrator', text: 'The legendary sword glows with radiant pure light. The tyranny of Raymond IV has ended.' },
+        { speaker: 'Narrator', text: 'The Wind-Cleaver rests at your side, its steel dulled by the final fight. Raymond IV’s tyranny has ended.' },
         { speaker: 'Narrator', text: 'The youth rejects the corrupted mantle of noble flattery, taking up the mantle of Protector of the People!' },
         { speaker: 'Narrator', text: 'From the fields of Oakhaven to the halls of Le Château Noir, a new era of freedom and justice dawns across Aethelgard!' }
       ],

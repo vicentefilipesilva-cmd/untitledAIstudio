@@ -1,0 +1,1305 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "tiledversion": "1.10.2",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "width": 12,
+  "height": 10,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "infinite": false,
+  "nextlayerid": 6,
+  "nextobjectid": 2,
+  "properties": [
+    {
+      "name": "mapId",
+      "type": "string",
+      "value": "oakhaven_cottage"
+    },
+    {
+      "name": "region",
+      "type": "string",
+      "value": "A quiet home"
+    }
+  ],
+  "tilesets": [
+    {
+      "firstgid": 1,
+      "name": "oakhaven-interiors-environment",
+      "tilewidth": 16,
+      "tileheight": 16,
+      "tilecount": 35,
+      "columns": 8,
+      "image": "oakhaven-tiles.png",
+      "imagewidth": 128,
+      "imageheight": 80,
+      "tiles": [
+        {
+          "id": 0,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "."
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_grass"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 1,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "F"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_grass_flowers"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "D"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_dirt"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "C"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_cobble"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "T"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_tree_trunk"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "H"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_fence"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "R"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_roof_slate"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "L"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_wall_timber"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "I"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_wall_window"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "E"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_door_gothic"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "S"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_sign"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "M"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_gothic_stone"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "N"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_banner"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "P"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_stained_glass"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "K"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_royal_throne"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "V"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_carpet"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "Y"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_anvil"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "A"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "item_sword_shrine"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "G"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_vineyard"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "X"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_fountain"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "Z"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_standing_stone"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "?"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_lighthouse"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "J"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_market_stall"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "!"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_bell_tower"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "O"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_oak_floor"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "B"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_bed"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "U"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_bookshelf"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 28,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "Q"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_house_table"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 29,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "."
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_grass_alt"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 30,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "~"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_tree_top"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "="
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_bridge"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": false
+            }
+          ]
+        },
+        {
+          "id": 32,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W0"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_0"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 33,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W1"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_1"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 34,
+          "properties": [
+            {
+              "name": "character",
+              "type": "string",
+              "value": "W2"
+            },
+            {
+              "name": "sprite",
+              "type": "string",
+              "value": "tile_water_2"
+            },
+            {
+              "name": "solid",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "name": "ground",
+      "type": "tilelayer",
+      "width": 12,
+      "height": 10,
+      "data": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": 2,
+      "name": "structures",
+      "type": "tilelayer",
+      "width": 12,
+      "height": 10,
+      "data": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        28,
+        26,
+        26,
+        26,
+        26,
+        26,
+        28,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        27,
+        26,
+        26,
+        26,
+        29,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        11,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": 3,
+      "name": "canopy",
+      "type": "tilelayer",
+      "width": 12,
+      "height": 10,
+      "data": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "opacity": 1,
+      "visible": true
+    },
+    {
+      "id": 4,
+      "name": "gameplay",
+      "type": "tilelayer",
+      "width": 12,
+      "height": 10,
+      "data": [
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        28,
+        26,
+        26,
+        26,
+        26,
+        26,
+        28,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        27,
+        26,
+        26,
+        26,
+        29,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        26,
+        26,
+        26,
+        26,
+        11,
+        26,
+        26,
+        26,
+        26,
+        26,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "opacity": 1,
+      "visible": false
+    },
+    {
+      "id": 5,
+      "name": "objects",
+      "type": "objectgroup",
+      "objects": [
+        {
+          "id": 1,
+          "name": "door-1-village",
+          "type": "door",
+          "x": 80,
+          "y": 128,
+          "width": 16,
+          "height": 16,
+          "properties": [
+            {
+              "name": "targetMap",
+              "type": "string",
+              "value": "village"
+            },
+            {
+              "name": "targetX",
+              "type": "int",
+              "value": 176
+            },
+            {
+              "name": "targetY",
+              "type": "int",
+              "value": 140
+            },
+            {
+              "name": "targetFacing",
+              "type": "int",
+              "value": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

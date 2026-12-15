@@ -65,7 +65,7 @@ export interface ExitTrigger {
   targetX: number;
   targetY: number;
   targetFacing: Direction;
-  condition?: 'canEnterTown' | 'canEnterRoute1' | 'canEnterHighroad' | 'hasWineIntel' | 'canEnterCastle' | 'canEnterRoute4' | 'canEnterRoute5' | 'rivalDuelOne' | 'rivalDuelTwo' | 'rivalDuelThree';
+  condition?: 'canEnterTown' | 'canEnterRoute1' | 'canEnterHighroad' | 'hasWineIntel' | 'hasWineTrail' | 'canEnterCastle' | 'canEnterRoute4' | 'canEnterRoute5' | 'rivalDuelOne' | 'rivalDuelTwo' | 'rivalDuelThree';
   lockMessage?: string;
 }
 

@@ -4,12 +4,44 @@
  */
 
 import { MapData, NPCData, TILE_SIZE, TileDef } from '../types/game';
+import aiguemorteTiledJson from './maps/aiguemorte.tiled.json';
+import aiguemorteBakeryTiledJson from './maps/aiguemorte_bakery.tiled.json';
+import aiguemorteBarracksTiledJson from './maps/aiguemorte_barracks.tiled.json';
+import aiguemorteHomeTiledJson from './maps/aiguemorte_home.tiled.json';
+import capitalTiledJson from './maps/capital.tiled.json';
+import castleApproachTiledJson from './maps/castle_approach.tiled.json';
+import dijonTiledJson from './maps/dijon.tiled.json';
+import dijonCellarTiledJson from './maps/dijon_cellar.tiled.json';
+import dijonCooperTiledJson from './maps/dijon_cooper.tiled.json';
+import dijonVintnerTiledJson from './maps/dijon_vintner.tiled.json';
+import dijonWoodsTiledJson from './maps/dijon_woods.tiled.json';
+import dijonWineCellarTiledJson from './maps/dijon_wine_cellar.tiled.json';
+import forestTiledJson from './maps/forest.tiled.json';
+import orleansTiledJson from './maps/orleans.tiled.json';
+import orleansMarketTiledJson from './maps/orleans_market.tiled.json';
 import oakhavenTiledJson from './maps/oakhaven.tiled.json';
+import oakhavenCottageTiledJson from './maps/oakhaven_cottage.tiled.json';
+import oakhavenHerbalistTiledJson from './maps/oakhaven_herbalist.tiled.json';
+import oakhavenInnTiledJson from './maps/oakhaven_inn.tiled.json';
+import oakhavenMillerTiledJson from './maps/oakhaven_miller.tiled.json';
+import oakhavenWoodcutterTiledJson from './maps/oakhaven_woodcutter.tiled.json';
+import routeFourTiledJson from './maps/route4.tiled.json';
+import routeOneTiledJson from './maps/route1.tiled.json';
+import routeTwoTiledJson from './maps/route2.tiled.json';
+import royalRoadTiledJson from './maps/royalRoad.tiled.json';
+import routeFiveTiledJson from './maps/route5.tiled.json';
+import toursTiledJson from './maps/tours.tiled.json';
+import toursChapelTiledJson from './maps/tours_chapel.tiled.json';
+import valDeLoireTiledJson from './maps/val_de_loire.tiled.json';
+import villageBarracksTiledJson from './maps/village_barracks.tiled.json';
 import {
+  composeAuthoredCastleApproach,
+  composeAuthoredDijonWoods,
   composeAuthoredForestMap,
   composeAuthoredRouteMap,
   composeAuthoredSettlementMap
 } from './authoredMaps';
+import { CITY_INTERIOR_TILED_MAPS as cityInteriorTiledMapDocuments } from './maps/cityInteriorTiledMaps';
 import { adaptTiledMapToGameMap, assertValidTiledMapDocument, type TiledMapDocument } from './tiledMap';
 
 export const TILE_DEFS: Record<string, TileDef> = {
@@ -648,7 +680,7 @@ export const WORLD_MAPS: Record<string, MapData> = {
 
   dijon: {
     id: 'dijon',
-    name: "Dijon & La Forêt d'Ombre",
+    name: 'Dijon',
     region: 'Act II: The Trial of Towns and Woods',
     music: 'town',
     width: 20,
@@ -691,10 +723,32 @@ export const WORLD_MAPS: Record<string, MapData> = {
       { x: 16 * 16, y: 3 * 16, targetMap: 'dijon_wine_cellar', targetX: 5 * 16, targetY: 7 * 16, targetFacing: 0 }
     ],
     npcs: [],
+    enemies: [],
+    signText: "Dijon: The old wine quarter and its walled market.\n▲ North: Le Chemin Royal | ◀ West: Route 5 | ▶ East: La Forêt d'Ombre."
+  },
+
+  dijon_woods: {
+    id: 'dijon_woods',
+    name: "La Forêt d'Ombre",
+    region: 'Act II: The Trial of Towns and Woods',
+    music: 'forest',
+    width: 48,
+    height: 36,
+    layout: Array.from({ length: 36 }, () => '.'.repeat(48)),
+    exits: [{
+      trigger: { x: 0, y: 18 * 16 - 4, w: 14, h: 2 * 16 + 8 },
+      targetMap: 'dijon',
+      targetX: 0,
+      targetY: 0,
+      targetFacing: 2
+    }],
+    npcs: [],
     enemies: [
-      { type: 'corrupt_knight', x: 16 * 16, y: 8 * 16, patrolAxis: 'x', patrolMin: 14 * 16, patrolMax: 18 * 16, isQuestTarget: 'royal_convoy_lord', neutralUntilProvoked: true }
+      { type: 'corrupt_knight', x: 20 * 16, y: 17 * 16, patrolAxis: 'x', patrolMin: 19 * 16, patrolMax: 21 * 16, isQuestTarget: 'royal_convoy_lord', neutralUntilProvoked: true },
+      { type: 'bandit', x: 17 * 16, y: 21 * 16, patrolAxis: 'x', patrolMin: 16 * 16, patrolMax: 18 * 16 },
+      { type: 'corrupt_knight', x: 31 * 16, y: 14 * 16, patrolAxis: 'x', patrolMin: 30 * 16, patrolMax: 32 * 16 }
     ],
-    signText: "Dijon & La Forêt d'Ombre: 'Where sweet vintage meets royal greed.'\n▲ North: Le Chemin Royal | ◀ West: Route 5."
+    signText: "La Forêt d'Ombre: Wind-swept trails conceal the noble convoy.\n◀ West: Dijon."
   },
 
   royalRoad: {
@@ -730,9 +784,9 @@ export const WORLD_MAPS: Record<string, MapData> = {
       },
       {
         trigger: { x: 9 * 16 - 4, y: 0, w: 2 * 16 + 8, h: 14 },
-        targetMap: 'capital',
-        targetX: 9 * 16 + 4,
-        targetY: 12 * 16,
+        targetMap: 'castle_approach',
+        targetX: 22 * 16 + 4,
+        targetY: 32 * 16,
         targetFacing: 1,
         condition: 'rivalDuelThree',
         lockMessage: 'Sir Étienne has one final challenge before the castle gates can open.'
@@ -773,8 +827,8 @@ export const WORLD_MAPS: Record<string, MapData> = {
     exits: [
       {
         trigger: { x: 9 * 16 - 4, y: 13 * 16 + 2, w: 2 * 16 + 8, h: 14 },
-        targetMap: 'royalRoad',
-        targetX: 9 * 16 + 4,
+        targetMap: 'castle_approach',
+        targetX: 22 * 16 + 4,
         targetY: 1 * 16 + 4,
         targetFacing: 0
       }
@@ -782,6 +836,40 @@ export const WORLD_MAPS: Record<string, MapData> = {
     npcs: [],
     enemies: [],
     signText: "Le Château Noir Throne Room: The seat of King Raymond IV's tyrannical reign."
+  },
+
+  castle_approach: {
+    id: 'castle_approach',
+    name: 'Le Parvis de Château Noir',
+    region: 'Act III: The Shadow Over the Crown',
+    music: 'town',
+    width: 44,
+    height: 34,
+    layout: Array.from({ length: 34 }, () => '.'.repeat(44)),
+    exits: [
+      {
+        trigger: { x: 20 * 16, y: 0, w: 4 * 16, h: 14 },
+        targetMap: 'capital',
+        targetX: 9 * 16 + 4,
+        targetY: 12 * 16,
+        targetFacing: 1,
+        condition: 'canEnterCastle',
+        lockMessage: 'The royal portcullis remains shut until the decree is presented and Sir Étienne is defeated.'
+      },
+      {
+        trigger: { x: 20 * 16, y: 34 * 16 - 14, w: 4 * 16, h: 14 },
+        targetMap: 'royalRoad',
+        targetX: 10 * 16,
+        targetY: 1 * 16 + 4,
+        targetFacing: 0
+      }
+    ],
+    npcs: [],
+    enemies: [
+      { type: 'corrupt_knight', x: 10 * 16, y: 17 * 16, patrolAxis: 'y' },
+      { type: 'corrupt_knight', x: 33 * 16, y: 17 * 16, patrolAxis: 'y' }
+    ],
+    signText: 'Le Parvis de Château Noir: A stone bridge crosses the moat into the outer court. The portcullis is held by a manual watch mechanism.'
   },
 
   oakhaven_cottage: createHouseInterior('oakhaven_cottage', "Tobias's Cottage", 'village', 5, 3, [
@@ -1075,6 +1163,29 @@ for (const mapId of EXPANDED_MAP_IDS) {
   const settlement = SETTLEMENT_EXPANSIONS.find(entry => entry.mapId === mapId);
   expandWorldMap(map, settlement?.border || 'T');
 }
+
+const dijonMap = WORLD_MAPS.dijon;
+const dijonWoodsExitY = 18;
+const dijonEastEdge = dijonMap.width - 1;
+for (let y = dijonWoodsExitY - 1; y <= dijonWoodsExitY + 2; y++) {
+  const row = dijonMap.layout[y].split('');
+  row[dijonEastEdge] = 'D';
+  dijonMap.layout[y] = row.join('');
+}
+dijonMap.exits.push({
+  trigger: {
+    x: dijonMap.width * TILE_SIZE - 14,
+    y: dijonWoodsExitY * TILE_SIZE - 4,
+    w: 14,
+    h: 2 * TILE_SIZE + 8
+  },
+  targetMap: 'dijon_woods',
+  targetX: TILE_SIZE + 4,
+  targetY: dijonWoodsExitY * TILE_SIZE + 4,
+  targetFacing: 3,
+  condition: 'hasWineTrail',
+  lockMessage: "Marc's testimony is needed before entering the woods. Speak with him in the Dijon wine cellar."
+});
 
 const ROUTE_MAP_IDS = ['route1', 'route2', 'route4', 'route5', 'royalRoad'];
 
@@ -1383,7 +1494,21 @@ WORLD_MAPS.royalRoad.puzzles = [{
   rewardCoins: 40
 }];
 
-WORLD_MAPS.dijon.puzzles = [{
+WORLD_MAPS.castle_approach.puzzles = [{
+  id: 'castle-gate-levers',
+  type: 'lever-sequence',
+  hint: 'The watch captain’s note reads: pull the western lever, then the eastern lever.',
+  levers: [puzzlePoint(14, 12), puzzlePoint(29, 12)],
+  sequence: [0, 1],
+  barriers: Array.from({ length: 4 }, (_, index) => puzzlePoint(20 + index, 6)),
+  gates: [puzzlePoint(21, 6)],
+  secrets: [puzzlePoint(24, 12), puzzlePoint(25, 12)],
+  traps: [puzzlePoint(19, 18), puzzlePoint(24, 18)],
+  chest: puzzlePoint(22, 12),
+  rewardCoins: 50
+}];
+
+WORLD_MAPS.dijon_woods.puzzles = [{
   id: 'shadow-switches',
   type: 'target-sequence',
   hint: 'Strike the vine-marked switches in the order shown: right, left, middle.',
@@ -1597,6 +1722,8 @@ for (const mapId of ROUTE_MAP_IDS) {
   composeAuthoredRouteMap(map, TILE_DEFS);
 }
 composeAuthoredForestMap(WORLD_MAPS.forest);
+composeAuthoredDijonWoods(WORLD_MAPS.dijon_woods, TILE_DEFS);
+composeAuthoredCastleApproach(WORLD_MAPS.castle_approach);
 for (const mapId of ['aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon']) {
   const map = WORLD_MAPS[mapId];
   if (!map) throw new Error(`Missing authored settlement map: ${mapId}.`);
@@ -1606,3 +1733,204 @@ for (const mapId of ['aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon'])
 assertValidTiledMapDocument(oakhavenTiledJson);
 export const OAKHAVEN_TILED_MAP: TiledMapDocument = oakhavenTiledJson;
 WORLD_MAPS.village = adaptTiledMapToGameMap(oakhavenTiledJson, WORLD_MAPS.village, TILE_DEFS);
+
+assertValidTiledMapDocument(dijonWoodsTiledJson);
+export const DIJON_WOODS_TILED_MAP: TiledMapDocument = dijonWoodsTiledJson;
+WORLD_MAPS.dijon_woods = adaptTiledMapToGameMap(
+  dijonWoodsTiledJson,
+  WORLD_MAPS.dijon_woods,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(forestTiledJson);
+export const FOREST_TILED_MAP: TiledMapDocument = forestTiledJson;
+WORLD_MAPS.forest = adaptTiledMapToGameMap(forestTiledJson, WORLD_MAPS.forest, TILE_DEFS);
+
+assertValidTiledMapDocument(routeOneTiledJson);
+export const ROUTE_ONE_TILED_MAP: TiledMapDocument = routeOneTiledJson;
+WORLD_MAPS.route1 = adaptTiledMapToGameMap(routeOneTiledJson, WORLD_MAPS.route1, TILE_DEFS);
+
+assertValidTiledMapDocument(valDeLoireTiledJson);
+export const VAL_DE_LOIRE_TILED_MAP: TiledMapDocument = valDeLoireTiledJson;
+WORLD_MAPS.val_de_loire = adaptTiledMapToGameMap(
+  valDeLoireTiledJson,
+  WORLD_MAPS.val_de_loire,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(aiguemorteTiledJson);
+export const AIGUEMORTE_TILED_MAP: TiledMapDocument = aiguemorteTiledJson;
+WORLD_MAPS.aiguemorte = adaptTiledMapToGameMap(
+  aiguemorteTiledJson,
+  WORLD_MAPS.aiguemorte,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(aiguemorteBakeryTiledJson);
+export const AIGUEMORTE_BAKERY_TILED_MAP: TiledMapDocument = aiguemorteBakeryTiledJson;
+WORLD_MAPS.aiguemorte_bakery = adaptTiledMapToGameMap(
+  aiguemorteBakeryTiledJson,
+  WORLD_MAPS.aiguemorte_bakery,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(aiguemorteHomeTiledJson);
+export const AIGUEMORTE_HOME_TILED_MAP: TiledMapDocument = aiguemorteHomeTiledJson;
+WORLD_MAPS.aiguemorte_home = adaptTiledMapToGameMap(
+  aiguemorteHomeTiledJson,
+  WORLD_MAPS.aiguemorte_home,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(aiguemorteBarracksTiledJson);
+export const AIGUEMORTE_BARRACKS_TILED_MAP: TiledMapDocument = aiguemorteBarracksTiledJson;
+WORLD_MAPS.aiguemorte_barracks = adaptTiledMapToGameMap(
+  aiguemorteBarracksTiledJson,
+  WORLD_MAPS.aiguemorte_barracks,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(routeTwoTiledJson);
+export const ROUTE_TWO_TILED_MAP: TiledMapDocument = routeTwoTiledJson;
+WORLD_MAPS.route2 = adaptTiledMapToGameMap(routeTwoTiledJson, WORLD_MAPS.route2, TILE_DEFS);
+
+assertValidTiledMapDocument(orleansTiledJson);
+export const ORLEANS_TILED_MAP: TiledMapDocument = orleansTiledJson;
+WORLD_MAPS.orleans = adaptTiledMapToGameMap(orleansTiledJson, WORLD_MAPS.orleans, TILE_DEFS);
+
+assertValidTiledMapDocument(orleansMarketTiledJson);
+export const ORLEANS_MARKET_TILED_MAP: TiledMapDocument = orleansMarketTiledJson;
+WORLD_MAPS.orleans_market = adaptTiledMapToGameMap(
+  orleansMarketTiledJson,
+  WORLD_MAPS.orleans_market,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(routeFourTiledJson);
+export const ROUTE_FOUR_TILED_MAP: TiledMapDocument = routeFourTiledJson;
+WORLD_MAPS.route4 = adaptTiledMapToGameMap(routeFourTiledJson, WORLD_MAPS.route4, TILE_DEFS);
+
+assertValidTiledMapDocument(toursTiledJson);
+export const TOURS_TILED_MAP: TiledMapDocument = toursTiledJson;
+WORLD_MAPS.tours = adaptTiledMapToGameMap(toursTiledJson, WORLD_MAPS.tours, TILE_DEFS);
+
+assertValidTiledMapDocument(toursChapelTiledJson);
+export const TOURS_CHAPEL_TILED_MAP: TiledMapDocument = toursChapelTiledJson;
+WORLD_MAPS.tours_chapel = adaptTiledMapToGameMap(
+  toursChapelTiledJson,
+  WORLD_MAPS.tours_chapel,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(routeFiveTiledJson);
+export const ROUTE_FIVE_TILED_MAP: TiledMapDocument = routeFiveTiledJson;
+WORLD_MAPS.route5 = adaptTiledMapToGameMap(routeFiveTiledJson, WORLD_MAPS.route5, TILE_DEFS);
+
+assertValidTiledMapDocument(dijonTiledJson);
+export const DIJON_TILED_MAP: TiledMapDocument = dijonTiledJson;
+WORLD_MAPS.dijon = adaptTiledMapToGameMap(dijonTiledJson, WORLD_MAPS.dijon, TILE_DEFS);
+
+assertValidTiledMapDocument(dijonWineCellarTiledJson);
+export const DIJON_WINE_CELLAR_TILED_MAP: TiledMapDocument = dijonWineCellarTiledJson;
+WORLD_MAPS.dijon_wine_cellar = adaptTiledMapToGameMap(
+  dijonWineCellarTiledJson,
+  WORLD_MAPS.dijon_wine_cellar,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(dijonVintnerTiledJson);
+export const DIJON_VINTNER_TILED_MAP: TiledMapDocument = dijonVintnerTiledJson;
+WORLD_MAPS.dijon_vintner = adaptTiledMapToGameMap(
+  dijonVintnerTiledJson,
+  WORLD_MAPS.dijon_vintner,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(dijonCooperTiledJson);
+export const DIJON_COOPER_TILED_MAP: TiledMapDocument = dijonCooperTiledJson;
+WORLD_MAPS.dijon_cooper = adaptTiledMapToGameMap(
+  dijonCooperTiledJson,
+  WORLD_MAPS.dijon_cooper,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(dijonCellarTiledJson);
+export const DIJON_CELLAR_TILED_MAP: TiledMapDocument = dijonCellarTiledJson;
+WORLD_MAPS.dijon_cellar = adaptTiledMapToGameMap(
+  dijonCellarTiledJson,
+  WORLD_MAPS.dijon_cellar,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(royalRoadTiledJson);
+export const ROYAL_ROAD_TILED_MAP: TiledMapDocument = royalRoadTiledJson;
+WORLD_MAPS.royalRoad = adaptTiledMapToGameMap(royalRoadTiledJson, WORLD_MAPS.royalRoad, TILE_DEFS);
+
+assertValidTiledMapDocument(castleApproachTiledJson);
+export const CASTLE_APPROACH_TILED_MAP: TiledMapDocument = castleApproachTiledJson;
+WORLD_MAPS.castle_approach = adaptTiledMapToGameMap(
+  castleApproachTiledJson,
+  WORLD_MAPS.castle_approach,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(capitalTiledJson);
+export const THRONE_ROOM_TILED_MAP: TiledMapDocument = capitalTiledJson;
+WORLD_MAPS.capital = adaptTiledMapToGameMap(capitalTiledJson, WORLD_MAPS.capital, TILE_DEFS);
+
+assertValidTiledMapDocument(oakhavenCottageTiledJson);
+export const OAKHAVEN_COTTAGE_TILED_MAP: TiledMapDocument = oakhavenCottageTiledJson;
+WORLD_MAPS.oakhaven_cottage = adaptTiledMapToGameMap(
+  oakhavenCottageTiledJson,
+  WORLD_MAPS.oakhaven_cottage,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(oakhavenInnTiledJson);
+export const OAKHAVEN_INN_TILED_MAP: TiledMapDocument = oakhavenInnTiledJson;
+WORLD_MAPS.oakhaven_inn = adaptTiledMapToGameMap(
+  oakhavenInnTiledJson,
+  WORLD_MAPS.oakhaven_inn,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(villageBarracksTiledJson);
+export const VILLAGE_BARRACKS_TILED_MAP: TiledMapDocument = villageBarracksTiledJson;
+WORLD_MAPS.village_barracks = adaptTiledMapToGameMap(
+  villageBarracksTiledJson,
+  WORLD_MAPS.village_barracks,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(oakhavenMillerTiledJson);
+export const OAKHAVEN_MILLER_TILED_MAP: TiledMapDocument = oakhavenMillerTiledJson;
+WORLD_MAPS.oakhaven_miller = adaptTiledMapToGameMap(
+  oakhavenMillerTiledJson,
+  WORLD_MAPS.oakhaven_miller,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(oakhavenHerbalistTiledJson);
+export const OAKHAVEN_HERBALIST_TILED_MAP: TiledMapDocument = oakhavenHerbalistTiledJson;
+WORLD_MAPS.oakhaven_herbalist = adaptTiledMapToGameMap(
+  oakhavenHerbalistTiledJson,
+  WORLD_MAPS.oakhaven_herbalist,
+  TILE_DEFS
+);
+
+assertValidTiledMapDocument(oakhavenWoodcutterTiledJson);
+export const OAKHAVEN_WOODCUTTER_TILED_MAP: TiledMapDocument = oakhavenWoodcutterTiledJson;
+WORLD_MAPS.oakhaven_woodcutter = adaptTiledMapToGameMap(
+  oakhavenWoodcutterTiledJson,
+  WORLD_MAPS.oakhaven_woodcutter,
+  TILE_DEFS
+);
+
+export const CITY_INTERIOR_TILED_MAPS: Record<string, TiledMapDocument> = {};
+for (const [mapId, document] of Object.entries(cityInteriorTiledMapDocuments)) {
+  const map = WORLD_MAPS[mapId];
+  if (!map) throw new Error(`Tiled interior source references missing map "${mapId}".`);
+  assertValidTiledMapDocument(document);
+  CITY_INTERIOR_TILED_MAPS[mapId] = document;
+  WORLD_MAPS[mapId] = adaptTiledMapToGameMap(document, map, TILE_DEFS);
+}

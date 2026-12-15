@@ -147,6 +147,13 @@ const drawTile = (tileX, tileY, tile) => {
   }
   if (symbol === 'C') return drawCobble(tileX, tileY);
   if (symbol === 'W') return drawWater(tileX, tileY);
+  if (typeof symbol === 'string' && /^W[0-2]$/.test(symbol)) {
+    drawWater(tileX, tileY);
+    const phase = Number(symbol[1]);
+    const waveX = (tileX * 3 + phase * 5) % 10;
+    line(tileX, tileY, waveX, 5 + phase, waveX + 4, 5 + phase, colors.water[2]);
+    return;
+  }
   if (symbol === 'O') {
     fillGround(tileX, tileY, colors.wood);
     for (let y = 0; y < 16; y += 4) line(tileX, tileY, 0, y, 15, y, colors.wood[3]);
@@ -159,6 +166,16 @@ const drawTile = (tileX, tileY, tile) => {
     rect(tileX, tileY, 2, 0, 1, 16, colors.gold[1]);
     rect(tileX, tileY, 13, 0, 1, 16, colors.gold[1]);
     for (let y = 2; y < 16; y += 5) rect(tileX, tileY, 7, y, 2, 2, colors.red[2]);
+    return;
+  }
+  if (symbol === '=') {
+    fillGround(tileX, tileY, colors.wood);
+    rect(tileX, tileY, 0, 0, 16, 3, colors.wood[3]);
+    rect(tileX, tileY, 0, 13, 16, 3, colors.wood[3]);
+    for (let x = 1; x < 16; x += 4) {
+      rect(tileX, tileY, x, 3, 2, 10, colors.wood[1]);
+      line(tileX, tileY, x + 1, 4, x + 1, 12, colors.wood[2]);
+    }
     return;
   }
   if (symbol === '~') return drawCanopy(tileX, tileY);

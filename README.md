@@ -21,8 +21,12 @@ View your app in AI Studio: https://ai.studio/apps/8a95afca-9b41-4b31-932e-76d01
 
 ## World map authoring
 
-Regional roads, forest clearings, and settlement layouts are composed in `src/game/authoredMaps.ts`. Oakhaven's editable Tiled source is `src/game/maps/oakhaven.tiled.json`; regenerate its gameplay, ground, structure, and canopy layers with:
+Regional roads, forest clearings, and settlement layouts are composed in `src/game/authoredMaps.ts`. All campaign regions and town interiors now have editable Tiled sources in `src/game/maps/`, including Oakhaven, Whispering Weald, Aiguemorte, Val-de-Loire, Orléans, Tours, Dijon, Royal Road, and Château Noir. Regenerate their gameplay, ground, structure, canopy, bridge, animated-water, and exit metadata together with:
 
-`npx tsx scripts/bootstrapOakhaven.ts`
+`npm run generate:tiled-maps`
 
-The Phaser renderer builds its tile atlas from the game's existing sprite assets, while the map adapter preserves the current gameplay data model.
+Regenerate the shared editor tileset image with:
+
+`node scripts/generateEnvironmentTileset.mjs`
+
+The Phaser renderer builds regional atlases from the game's original sprite assets and renders every world map through separate ground, structure, and overhead layers. The existing map adapter keeps gameplay collision, exits, puzzles, and quests on their current data model.

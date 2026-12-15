@@ -208,7 +208,7 @@ export default function App() {
               </h2>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed mb-3">
-              Born in <strong>Le Hameau d'Oakhaven</strong>, your lifelong dream was to serve in the royal court as a knight of honor. Upon drawing the legendary <em>Wind-Cleaver</em> from the stone altar in <strong>Le Bois des Murmures</strong>, your journey takes you toward the capital. But what you discover throughout the towns of France is not chivalric honor, but brutal extortion ordered by <strong>Le Roi Raymond IV</strong> himself.
+              Born in <strong>Le Hameau d'Oakhaven</strong>, your lifelong dream was to serve in the royal court as a knight of honor. After finding Tobias’s straw hat beside an old stone marker in <strong>Le Bois des Murmures</strong>, you uncover the Wind-Cleaver, a ceremonial sword from the kingdom’s past. Your journey toward the capital reveals not chivalric honor, but brutal extortion ordered by <strong>Le Roi Raymond IV</strong> himself.
             </p>
             <div className="grid grid-cols-3 gap-2 text-[11px] text-center">
               <div className="bg-slate-950 p-2 rounded border border-slate-800">
