@@ -8,7 +8,7 @@ import type { MutableRefObject } from 'react';
 import { GameEngine } from './engine';
 import { OAKHAVEN_TILED_MAP } from './maps';
 import type { TiledTileLayer } from './tiledMap';
-import oakhavenTilesetUrl from './maps/oakhaven-tiles.png';
+import { spriteManager } from './sprites';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE } from '../types/game';
 
 export class AdventureScene extends Phaser.Scene {
@@ -21,11 +21,8 @@ export class AdventureScene extends Phaser.Scene {
     this.engineRef = engineRef;
   }
 
-  public preload() {
-    this.load.image('oakhaven-tiles', oakhavenTilesetUrl);
-  }
-
   public create() {
+    this.createOakhavenTilesetTexture();
     this.createOakhavenTilemap();
     const frameCanvas = document.createElement('canvas');
     frameCanvas.width = SCREEN_WIDTH * 2;
@@ -48,6 +45,36 @@ export class AdventureScene extends Phaser.Scene {
     this.syncMapRenderer();
     engine.render();
     this.frameTexture?.refresh();
+  }
+
+  private createOakhavenTilesetTexture() {
+    const sourceTileset = OAKHAVEN_TILED_MAP.tilesets[0];
+    if (!sourceTileset) throw new Error('Oakhaven has no Tiled tileset.');
+
+    const atlas = document.createElement('canvas');
+    atlas.width = sourceTileset.columns * sourceTileset.tilewidth;
+    atlas.height = Math.ceil(sourceTileset.tilecount / sourceTileset.columns) * sourceTileset.tileheight;
+    const context = atlas.getContext('2d');
+    if (!context) throw new Error('Unable to create the Oakhaven tileset atlas.');
+    context.imageSmoothingEnabled = false;
+
+    for (const tile of sourceTileset.tiles) {
+      const spriteName = tile.properties?.find(property => property.name === 'sprite')?.value;
+      if (typeof spriteName !== 'string') {
+        throw new Error(`Oakhaven tile ${tile.id} has no sprite mapping.`);
+      }
+      const source = spriteManager.sprites[`terrain_${spriteName}`] || spriteManager.sprites[spriteName];
+      if (!source) throw new Error(`Oakhaven sprite "${spriteName}" is unavailable.`);
+      context.drawImage(
+        source,
+        (tile.id % sourceTileset.columns) * sourceTileset.tilewidth,
+        Math.floor(tile.id / sourceTileset.columns) * sourceTileset.tileheight,
+        sourceTileset.tilewidth,
+        sourceTileset.tileheight
+      );
+    }
+
+    this.textures.addCanvas('oakhaven-tiles', atlas);
   }
 
   private createOakhavenTilemap() {
@@ -79,10 +106,11 @@ export class AdventureScene extends Phaser.Scene {
 
     const renderLayers = mapDefinition.layers.filter(
       (layer): layer is TiledTileLayer =>
-        layer.type === 'tilelayer' && (layer.name === 'ground' || layer.name === 'structures')
+        layer.type === 'tilelayer' &&
+        (layer.name === 'ground' || layer.name === 'structures' || layer.name === 'canopy')
     );
-    if (renderLayers.length !== 2) {
-      throw new Error('Oakhaven must define ground and structures Tiled layers.');
+    if (renderLayers.length !== 3) {
+      throw new Error('Oakhaven must define ground, structures, and canopy Tiled layers.');
     }
 
     for (const [depth, sourceLayer] of renderLayers.entries()) {

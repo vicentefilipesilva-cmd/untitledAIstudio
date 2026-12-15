@@ -5,6 +5,11 @@
 
 import { MapData, NPCData, TILE_SIZE, TileDef } from '../types/game';
 import oakhavenTiledJson from './maps/oakhaven.tiled.json';
+import {
+  composeAuthoredForestMap,
+  composeAuthoredRouteMap,
+  composeAuthoredSettlementMap
+} from './authoredMaps';
 import { adaptTiledMapToGameMap, assertValidTiledMapDocument, type TiledMapDocument } from './tiledMap';
 
 export const TILE_DEFS: Record<string, TileDef> = {
@@ -1585,6 +1590,18 @@ forest.npcs.push({
   y: 22 * 16,
   facing: 2
 });
+
+for (const mapId of ROUTE_MAP_IDS) {
+  const map = WORLD_MAPS[mapId];
+  if (!map) throw new Error(`Missing authored route map: ${mapId}.`);
+  composeAuthoredRouteMap(map, TILE_DEFS);
+}
+composeAuthoredForestMap(WORLD_MAPS.forest);
+for (const mapId of ['aiguemorte', 'val_de_loire', 'orleans', 'tours', 'dijon']) {
+  const map = WORLD_MAPS[mapId];
+  if (!map) throw new Error(`Missing authored settlement map: ${mapId}.`);
+  composeAuthoredSettlementMap(map, TILE_DEFS);
+}
 
 assertValidTiledMapDocument(oakhavenTiledJson);
 export const OAKHAVEN_TILED_MAP: TiledMapDocument = oakhavenTiledJson;

@@ -18,3 +18,11 @@ View your app in AI Studio: https://ai.studio/apps/8a95afca-9b41-4b31-932e-76d01
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+
+## World map authoring
+
+Regional roads, forest clearings, and settlement layouts are composed in `src/game/authoredMaps.ts`. Oakhaven's editable Tiled source is `src/game/maps/oakhaven.tiled.json`; regenerate its gameplay, ground, structure, and canopy layers with:
+
+`npx tsx scripts/bootstrapOakhaven.ts`
+
+The Phaser renderer builds its tile atlas from the game's existing sprite assets, while the map adapter preserves the current gameplay data model.

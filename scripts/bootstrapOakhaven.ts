@@ -1,8 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WORLD_MAPS, TILE_DEFS } from '../src/game/maps';
+import { composeAuthoredSettlementMap } from '../src/game/authoredMaps';
 
 const map = WORLD_MAPS.village;
+composeAuthoredSettlementMap(map, TILE_DEFS);
 const characters = Object.keys(TILE_DEFS);
 const grassVariantId = characters.length;
 const canopyId = grassVariantId + 1;
